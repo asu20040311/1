@@ -1,0 +1,22 @@
+{
+    "appId": "com.garbageclassification.app",
+    "appName": "垃圾分类助手",
+    "webDir": "public",
+    "server": {
+        "androidScheme": "http",
+        "cleartext": true,
+        "allowNavigation": [
+            "*"
+        ],
+        "hostname": "139.196.52.89",
+        "url": "http://139.196.52.89:3000"
+    },
+    "android": {
+        "buildOptions": {
+            "keystorePath": "",
+            "keystoreAlias": "",
+            "keystorePassword": "",
+            "keyPassword": ""
+        }
+    }
+}

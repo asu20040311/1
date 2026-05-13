@@ -1,0 +1,3514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>垃圾分类助手</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        // API 基础 URL 设置
+        const apiBaseUrl = 'http://139.196.52.89:3000';
+        
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#64748B',
+                        success: '#2ECC71',
+                        danger: '#E74C3C',
+                        warning: '#F39C12',
+                        info: '#3498DB',
+                        light: '#F8FAFC',
+                        dark: '#1E293B',
+                        'recycle': '#4A90E2',
+                        'hazardous': '#E74C3C',
+                        'kitchen': '#2ECC71',
+                        'other': '#95A5A6'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-in': 'slideIn 0.3s ease-out',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideIn: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .glass-effect {
+                background: rgba(255, 255, 255, 0.25);
+                backdrop-filter: blur(10px);
+                border: 1px solid rgba(255, 255, 255, 0.18);
+            }
+            .card-shadow {
+                box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+            }
+            .btn-shadow {
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            .gradient-bg {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            }
+            .category-gradient-1 {
+                background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+            }
+            .category-gradient-2 {
+                background: linear-gradient(135deg, #E74C3C 0%, #C0392B 100%);
+            }
+            .category-gradient-3 {
+                background: linear-gradient(135deg, #2ECC71 0%, #27AE60 100%);
+            }
+            .category-gradient-4 {
+                background: linear-gradient(135deg, #95A5A6 0%, #7F8C8D 100%);
+            }
+            .touch-target {
+                min-height: 48px;
+                min-width: 48px;
+                touch-action: manipulation;
+            }
+            .btn-touch {
+                transition: all 0.2s ease;
+            }
+            .btn-touch:active {
+                transform: scale(0.95);
+                opacity: 0.8;
+            }
+            .card-touch {
+                transition: all 0.3s ease;
+            }
+            .card-touch:active {
+                transform: scale(0.98);
+                opacity: 0.9;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- 页面容器 -->
+    <div id="app" class="max-w-md mx-auto h-screen bg-white shadow-lg overflow-hidden relative touch-manipulation">
+        <!-- 登录页面 -->
+        <div id="login-page" class="page active h-full flex flex-col">
+            <div class="flex-1 flex flex-col justify-center px-8 py-12">
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">垃圾分类助手</h1>
+                    <p class="text-gray-600">让垃圾分类变得简单</p>
+                </div>
+                
+                <form id="login-form" class="space-y-6">
+                    <div>
+                        <label for="username" class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                        <input type="text" id="username" name="username" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入用户名" required>
+                    </div>
+                    
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                        <input type="password" id="password" name="password" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入密码" required>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors duration-300 btn-shadow btn-touch touch-target">
+                            登录
+                        </button>
+                    
+                    <div class="text-center text-sm">
+                        <span class="text-gray-600">还没有账号？</span>
+                        <button type="button" id="show-register" class="text-primary font-medium hover:bg-blue-700">立即注册</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 注册页面 -->
+        <div id="register-page" class="page hidden h-full flex flex-col">
+            <div class="flex-1 flex flex-col justify-center px-8 py-12">
+                <div class="text-center mb-12">
+                    <h1 class="text-4xl font-bold text-gray-800 mb-2">创建账号</h1>
+                    <p class="text-gray-600">加入我们，一起保护环境</p>
+                </div>
+                
+                <form id="register-form" class="space-y-6">
+                    <div>
+                        <label for="reg-username" class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                        <input type="text" id="reg-username" name="username" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入用户名" required>
+                    </div>
+                    
+                    <div>
+                        <label for="reg-email" class="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
+                        <input type="email" id="reg-email" name="email" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入邮箱" required>
+                    </div>
+                    
+                    <div>
+                        <label for="reg-password" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                        <input type="password" id="reg-password" name="password" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入密码" required>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors duration-300 btn-shadow btn-touch touch-target">
+                            注册
+                        </button>
+                    
+                    <div class="text-center text-sm">
+                        <span class="text-gray-600">已有账号？</span>
+                        <button type="button" id="show-login" class="text-primary font-medium hover:text-blue-700">立即登录</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- 主页 -->
+        <div id="home-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center justify-between px-4 py-3">
+                    <div class="flex items-center">
+                        <h1 class="text-xl font-bold text-gray-800">垃圾分类助手</h1>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button id="search-btn" class="text-gray-600 hover:text-primary">
+                            <i class="fa fa-search text-xl"></i>
+                        </button>
+                        <button id="user-btn" class="text-gray-600 hover:text-primary">
+                            <i class="fa fa-user-circle text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 搜索栏 -->
+                <div id="search-bar" class="hidden px-4 pb-3">
+                    <div class="relative">
+                        <input type="text" id="search-input" class="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="搜索垃圾名称...">
+                        <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <!-- 分类卡片 -->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="category-card bg-white rounded-xl p-4 text-center card-shadow hover:shadow-lg transition-shadow duration-300 cursor-pointer card-touch" data-category="1">
+                        <div class="w-20 h-20 mx-auto mb-3 rounded-full category-gradient-1 flex items-center justify-center">
+                            <i class="fa fa-recycle text-white text-3xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800">可回收物</h3>
+                        <p class="text-sm text-gray-600 mt-1">蓝色垃圾桶</p>
+                    </div>
+                    
+                    <div class="category-card bg-white rounded-xl p-4 text-center card-shadow hover:shadow-lg transition-shadow duration-300 cursor-pointer card-touch" data-category="2">
+                        <div class="w-20 h-20 mx-auto mb-3 rounded-full category-gradient-2 flex items-center justify-center">
+                            <i class="fa fa-exclamation-triangle text-white text-3xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800">有害垃圾</h3>
+                        <p class="text-sm text-gray-600 mt-1">红色垃圾桶</p>
+                    </div>
+                    
+                    <div class="category-card bg-white rounded-xl p-4 text-center card-shadow hover:shadow-lg transition-shadow duration-300 cursor-pointer card-touch" data-category="3">
+                        <div class="w-20 h-20 mx-auto mb-3 rounded-full category-gradient-3 flex items-center justify-center">
+                            <i class="fa fa-cutlery text-white text-3xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800">厨余垃圾</h3>
+                        <p class="text-sm text-gray-600 mt-1">湿垃圾 | 绿色垃圾桶</p>
+                    </div>
+                    
+                    <div class="category-card bg-white rounded-xl p-4 text-center card-shadow hover:shadow-lg transition-shadow duration-300 cursor-pointer card-touch" data-category="4">
+                        <div class="w-20 h-20 mx-auto mb-3 rounded-full category-gradient-4 flex items-center justify-center">
+                            <i class="fa fa-trash text-white text-3xl"></i>
+                        </div>
+                        <h3 class="font-bold text-lg text-gray-800">其他垃圾</h3>
+                        <p class="text-sm text-gray-600 mt-1">干垃圾 | 灰色垃圾桶</p>
+                    </div>
+                </div>
+                
+                <!-- 快速操作 -->
+                <div class="bg-white rounded-xl p-4 mb-6 card-shadow">
+                    <h2 class="font-bold text-lg text-gray-800 mb-4">快速操作</h2>
+                    <div class="grid grid-cols-3 gap-4">
+                        <button id="report-error-btn" class="flex flex-col items-center btn-touch touch-target">
+                            <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mb-2">
+                                <i class="fa fa-flag text-red-500"></i>
+                            </div>
+                            <span class="text-sm text-gray-700">报告错误</span>
+                        </button>
+                        
+                        <button id="add-garbage-btn" class="flex flex-col items-center btn-touch touch-target">
+                            <div class="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mb-2">
+                                <i class="fa fa-plus text-green-500"></i>
+                            </div>
+                            <span class="text-sm text-gray-700">添加垃圾</span>
+                        </button>
+                        
+                        <button id="history-btn" class="flex flex-col items-center btn-touch touch-target">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mb-2">
+                                <i class="fa fa-history text-blue-500"></i>
+                            </div>
+                            <span class="text-sm text-gray-700">历史记录</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- 环保小贴士 -->
+                <div class="bg-white rounded-xl p-4 card-shadow">
+                    <h2 class="font-bold text-lg text-gray-800 mb-4">环保小贴士</h2>
+                    <div class="space-y-3">
+                        <div class="flex items-start">
+                            <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center mr-3 flex-shrink-0">
+                                <i class="fa fa-lightbulb-o text-blue-500"></i>
+                            </div>
+                            <p class="text-sm text-gray-700">投放前请将可回收物清洗干净，避免污染其他垃圾。</p>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center mr-3 flex-shrink-0">
+                                <i class="fa fa-lightbulb-o text-green-500"></i>
+                            </div>
+                            <p class="text-sm text-gray-700">厨余垃圾请沥干水分后投放，减少异味和滋生细菌。</p>
+                        </div>
+                        
+                        <div class="flex items-start">
+                            <div class="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center mr-3 flex-shrink-0">
+                                <i class="fa fa-lightbulb-o text-red-500"></i>
+                            </div>
+                            <p class="text-sm text-gray-700">有害垃圾请单独存放，避免与其他垃圾混放。</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- 分类详情页面 -->
+        <div id="category-detail-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-category" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 id="category-title" class="text-xl font-bold text-gray-800">分类详情</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div id="category-content" class="space-y-6">
+                    <!-- 分类内容将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+        
+        <!-- 搜索结果页面 -->
+        <div id="search-result-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-search" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <div class="relative flex-1">
+                        <input type="text" id="search-result-input" class="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="搜索垃圾名称...">
+                        <i class="fa fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div id="search-results" class="space-y-4">
+                    <!-- 搜索结果将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+        
+        <!-- 报告错误页面 -->
+        <div id="report-error-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-report" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">报告错误</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <form id="report-form" class="space-y-6">
+                    <div>
+                        <label for="error-garbage-name" class="block text-sm font-medium text-gray-700 mb-1">垃圾名称</label>
+                        <input type="text" id="error-garbage-name" name="garbageName" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入垃圾名称" required>
+                    </div>
+                    
+                    <div>
+                        <label for="error-current-category" class="block text-sm font-medium text-gray-700 mb-1">当前分类</label>
+                        <select id="error-current-category" name="currentCategory" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" required>
+                            <option value="">请选择当前分类</option>
+                            <option value="1">可回收物</option>
+                            <option value="2">有害垃圾</option>
+                            <option value="3">厨余垃圾</option>
+                            <option value="4">其他垃圾</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="error-correct-category" class="block text-sm font-medium text-gray-700 mb-1">正确分类</label>
+                        <select id="error-correct-category" name="correctCategory" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" required>
+                            <option value="">请选择正确分类</option>
+                            <option value="1">可回收物</option>
+                            <option value="2">有害垃圾</option>
+                            <option value="3">厨余垃圾</option>
+                            <option value="4">其他垃圾</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="error-description" class="block text-sm font-medium text-gray-700 mb-1">详细描述</label>
+                        <textarea id="error-description" name="description" rows="4" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请详细描述错误情况"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors duration-300 btn-shadow btn-touch touch-target">
+                            提交报告
+                        </button>
+                </form>
+            </main>
+        </div>
+        
+        <!-- 添加垃圾页面 -->
+        <div id="add-garbage-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-add" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">添加垃圾</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <form id="add-garbage-form" class="space-y-6">
+                    <div>
+                        <label for="new-garbage-name" class="block text-sm font-medium text-gray-700 mb-1">垃圾名称</label>
+                        <input type="text" id="new-garbage-name" name="garbageName" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入垃圾名称" required>
+                    </div>
+                    
+                    <div>
+                        <label for="new-garbage-category" class="block text-sm font-medium text-gray-700 mb-1">所属分类</label>
+                        <select id="new-garbage-category" name="category" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" required>
+                            <option value="">请选择分类</option>
+                            <option value="1">可回收物</option>
+                            <option value="2">有害垃圾</option>
+                            <option value="3">厨余垃圾</option>
+                            <option value="4">其他垃圾</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="new-garbage-tips" class="block text-sm font-medium text-gray-700 mb-1">投放提示</label>
+                        <textarea id="new-garbage-tips" name="tips" rows="3" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入投放提示"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">上传图片</label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                            <i class="fa fa-cloud-upload text-gray-400 text-4xl mb-2"></i>
+                            <p class="text-sm text-gray-600 mb-2">点击或拖拽图片到此处上传</p>
+                            <input type="file" id="garbage-image" name="image" accept="image/*" class="hidden">
+                            <input type="file" id="garbage-camera" name="camera" accept="image/*" capture="camera" class="hidden">
+                            <div class="flex justify-center space-x-4 mt-3">
+                                <button type="button" id="upload-image-btn" class="text-primary text-sm font-medium hover:text-blue-700">从相册选择</button>
+                                <button type="button" id="take-photo-btn" class="text-primary text-sm font-medium hover:text-blue-700">拍照上传</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors duration-300 btn-shadow btn-touch touch-target">
+                        提交
+                    </button>
+                </form>
+            </main>
+        </div>
+        
+        <!-- 用户页面 -->
+        <div id="user-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-user" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">个人中心</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50">
+                <!-- 用户信息 -->
+                <div class="bg-white p-6 flex items-center">
+                    <div class="w-16 h-16 rounded-full bg-primary text-white flex items-center justify-center text-2xl font-bold mr-4">
+                        <span id="user-avatar">U</span>
+                    </div>
+                    <div>
+                        <h2 id="user-name" class="text-xl font-bold text-gray-800">用户名</h2>
+                        <p id="user-email" class="text-gray-600">user@example.com</p>
+                    </div>
+                </div>
+                
+                <!-- 功能列表 -->
+                <div class="bg-white mt-4">
+                    <div class="divide-y divide-gray-100">
+                        <button id="user-history-btn" class="w-full flex items-center justify-between px-6 py-4 text-left btn-touch">
+                            <div class="flex items-center">
+                                <i class="fa fa-history text-gray-500 mr-3"></i>
+                                <span class="text-gray-800">历史记录</span>
+                            </div>
+                            <i class="fa fa-chevron-right text-gray-400"></i>
+                        </button>
+                        
+                        <button id="user-reports-btn" class="w-full flex items-center justify-between px-6 py-4 text-left btn-touch" onclick="renderMyReports(); showPage('reports-page');">
+                            <div class="flex items-center">
+                                <i class="fa fa-flag text-gray-500 mr-3"></i>
+                                <span class="text-gray-800">我的报告</span>
+                            </div>
+                            <i class="fa fa-chevron-right text-gray-400"></i>
+                        </button>
+                        
+                        <button id="user-submissions-btn" class="w-full flex items-center justify-between px-6 py-4 text-left btn-touch" onclick="renderMySubmissions(); showPage('submissions-page');">
+                            <div class="flex items-center">
+                                <i class="fa fa-plus-circle text-gray-500 mr-3"></i>
+                                <span class="text-gray-800">我的提交</span>
+                            </div>
+                            <i class="fa fa-chevron-right text-gray-400"></i>
+                        </button>
+                        
+                        <button id="settings-btn" class="w-full flex items-center justify-between px-6 py-4 text-left btn-touch">
+                            <div class="flex items-center">
+                                <i class="fa fa-cog text-gray-500 mr-3"></i>
+                                <span class="text-gray-800">设置</span>
+                            </div>
+                            <i class="fa fa-chevron-right text-gray-400"></i>
+                        </button>
+                        
+                        <button id="admin-panel-btn" class="w-full flex items-center justify-between px-6 py-4 text-left hidden btn-touch">
+                            <div class="flex items-center">
+                                <i class="fa fa-lock text-gray-500 mr-3"></i>
+                                <span class="text-gray-800">管理员面板</span>
+                            </div>
+                            <i class="fa fa-chevron-right text-gray-400"></i>
+                        </button>
+                        
+                        <button id="logout-btn" class="w-full flex items-center justify-between px-6 py-4 text-left text-red-500 btn-touch">
+                            <div class="flex items-center">
+                                <i class="fa fa-sign-out mr-3"></i>
+                                <span>退出登录</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- 管理员页面 -->
+        <div id="admin-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-admin" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">管理员面板</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div class="space-y-6">
+                    <button id="review-reports-btn" class="w-full bg-white p-4 rounded-xl flex items-center justify-between card-shadow btn-touch">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center mr-3">
+                                <i class="fa fa-flag text-red-500"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-800">审核错误报告</h3>
+                                <p class="text-sm text-gray-600">查看并处理用户提交的错误报告</p>
+                            </div>
+                        </div>
+                        <span id="report-count" class="bg-red-500 text-white text-xs px-2 py-1 rounded-full">0</span>
+                    </button>
+                    
+                    <button id="review-submissions-btn" class="w-full bg-white p-4 rounded-xl flex items-center justify-between card-shadow btn-touch">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center mr-3">
+                                <i class="fa fa-plus text-green-500"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-800">审核新垃圾提交</h3>
+                                <p class="text-sm text-gray-600">查看并处理用户提交的新垃圾信息</p>
+                            </div>
+                        </div>
+                        <span id="submission-count" class="bg-green-500 text-white text-xs px-2 py-1 rounded-full">0</span>
+                    </button>
+                    
+                    <button id="manage-users-btn" class="w-full bg-white p-4 rounded-xl flex items-center justify-between card-shadow btn-touch">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mr-3">
+                                <i class="fa fa-users text-blue-500"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-gray-800">管理用户</h3>
+                                <p class="text-sm text-gray-600">查看和管理用户账号</p>
+                            </div>
+                        </div>
+                        <i class="fa fa-chevron-right text-gray-400"></i>
+                    </button>
+                </div>
+            </main>
+        </div>
+        
+        <!-- 审核报告页面 -->
+        <div id="review-reports-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-review-reports" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">审核错误报告</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div id="reports-list" class="space-y-4">
+                    <!-- 报告列表将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+        
+        <!-- 审核提交页面 -->
+        <div id="review-submissions-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-review-submissions" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">审核新垃圾提交</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div id="submissions-list" class="space-y-4">
+                    <!-- 提交列表将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+        
+        <!-- 历史记录页面 -->
+        <div id="history-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-history" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">搜索历史</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div id="history-list" class="space-y-4">
+                    <!-- 历史记录将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+        
+        <!-- 我的报告页面 -->
+        <div id="reports-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-reports" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">我的报告</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div id="my-reports-list" class="space-y-4">
+                    <!-- 报告列表将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+        
+        <!-- 我的提交页面 -->
+        <div id="submissions-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-submissions" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">我的提交</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div id="my-submissions-list" class="space-y-4">
+                    <!-- 提交列表将通过JavaScript动态生成 -->
+                </div>
+            </main>
+        </div>
+        
+        <!-- 设置页面 -->
+        <div id="settings-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-settings" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">设置</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div class="space-y-6">
+                    <!-- 个人信息设置 -->
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <h2 class="font-bold text-lg text-gray-800 mb-4">个人信息</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                                <input type="text" id="settings-username" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
+                                <input type="email" id="settings-email" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                                <input type="password" id="settings-password" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="输入新密码">
+                            </div>
+                            <button id="save-settings-btn" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors duration-300 btn-shadow btn-touch touch-target">
+                                保存设置
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 数据管理 -->
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <h2 class="font-bold text-lg text-gray-800 mb-4">数据管理</h2>
+                        <div class="space-y-4">
+                            <button id="clear-history-btn" class="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors duration-300">
+                                <span class="text-gray-800">清除搜索历史</span>
+                                <i class="fa fa-trash text-gray-400"></i>
+                            </button>
+                            <button id="export-data-btn" class="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors duration-300">
+                                <span class="text-gray-800">导出数据</span>
+                                <i class="fa fa-download text-gray-400"></i>
+                            </button>
+                            <button id="import-data-btn" class="w-full flex items-center justify-between px-4 py-3 rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors duration-300">
+                                <span class="text-gray-800">导入数据</span>
+                                <i class="fa fa-upload text-gray-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 关于应用 -->
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <h2 class="font-bold text-lg text-gray-800 mb-4">关于应用</h2>
+                        <div class="space-y-2">
+                            <p class="text-gray-600">垃圾分类助手 v1.0.0</p>
+                            <p class="text-gray-600">让垃圾分类变得简单</p>
+                            <p class="text-gray-600 mt-4">© 2026 垃圾分类助手</p>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- 管理用户页面 -->
+        <div id="manage-users-page" class="page hidden h-full flex flex-col">
+            <!-- 顶部导航栏 -->
+            <header class="bg-white shadow-sm sticky top-0 z-10">
+                <div class="flex items-center px-4 py-3">
+                    <button id="back-from-manage-users" class="text-gray-600 hover:text-primary mr-4">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h1 class="text-xl font-bold text-gray-800">管理用户</h1>
+                </div>
+            </header>
+            
+            <!-- 主要内容 -->
+            <main class="flex-1 overflow-y-auto bg-gray-50 p-4">
+                <div class="space-y-4">
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <h2 class="font-bold text-lg text-gray-800 mb-4">用户列表</h2>
+                        <div id="users-list" class="space-y-4">
+                            <!-- 用户列表将通过JavaScript动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-4 card-shadow">
+                        <h2 class="font-bold text-lg text-gray-800 mb-4">添加用户</h2>
+                        <form id="add-user-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">用户名</label>
+                                <input type="text" id="add-username" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入用户名" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">邮箱</label>
+                                <input type="email" id="add-email" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入邮箱" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                                <input type="password" id="add-password" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入密码" required>
+                            </div>
+                            <div>
+                                <label class="flex items-center">
+                                    <input type="checkbox" id="add-is-admin" class="form-checkbox h-5 w-5 text-primary">
+                                    <span class="ml-2 text-gray-700">管理员权限</span>
+                                </label>
+                            </div>
+                            <button type="submit" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors duration-300 btn-shadow btn-touch touch-target">
+                                添加用户
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+        
+        <!-- 成功提示 -->
+        <div id="success-toast" class="fixed top-20 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg hidden animate-fade-in">
+            <div class="flex items-center">
+                <i class="fa fa-check-circle mr-2"></i>
+                <span id="toast-message">操作成功</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 引入数据文件 -->
+    <script src="data/garbage_data.js"></script>
+    
+    <!-- 服务器数据处理脚本 -->
+    <script src="server-data.js"></script>
+    
+    <!-- 主要脚本 -->
+    <script>
+        /**
+         * 全局登录处理函数
+         * 处理用户登录逻辑，验证用户名和密码，更新用户信息，显示相应页面
+         * @param {Event} event - 表单提交事件
+         */
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            console.log('登录表单提交');
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            console.log('用户名:', username);
+            console.log('密码:', password);
+            console.log('API地址:', apiBaseUrl);
+            
+            // 显示加载状态
+            const loginButton = document.querySelector('#login-form button[type="submit"]');
+            const originalText = loginButton.textContent;
+            loginButton.textContent = '登录中...';
+            loginButton.disabled = true;
+            
+            try {
+                // 检查网络连接
+                if (!navigator.onLine) {
+                    throw new Error('网络连接失败，请检查网络设置');
+                }
+                
+                // 调用登录 API
+                console.log('开始发送登录请求');
+                // 设置请求超时
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000); // 10秒超时
+                
+                const response = await fetch(apiBaseUrl + '/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password }),
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                
+                console.log('登录请求响应状态:', response.status);
+                console.log('登录请求响应状态文本:', response.statusText);
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('登录请求失败:', errorText);
+                    throw new Error('登录请求失败: ' + errorText);
+                }
+                
+                const result = await response.json();
+                console.log('登录结果:', result);
+                
+                if (result.success) {
+                    console.log('登录成功，跳转到主页');
+                    // 更新全局userData
+                    userData.currentUser = result.user;
+                    
+                    // 只存储当前用户信息，不存储所有用户数据
+                    // 避免缓存导致的密码不匹配问题
+                    userData.users = [result.user];
+                    
+                    // 显示主页
+                    document.querySelectorAll('.page').forEach(page => {
+                        page.classList.add('hidden');
+                    });
+                    document.getElementById('home-page').classList.remove('hidden');
+                    document.getElementById('home-page').classList.add('animate-fade-in');
+                    
+                    // 更新用户信息
+                    document.getElementById('user-name').textContent = result.user.username;
+                    document.getElementById('user-email').textContent = result.user.email;
+                    document.getElementById('user-avatar').textContent = result.user.username.charAt(0).toUpperCase();
+                    
+                    // 显示管理员面板（如果是管理员）
+                if (result.user.isAdmin) {
+                    document.getElementById('admin-panel-btn').classList.remove('hidden');
+                    // 登录成功后更新管理员计数
+                    updateAdminCounts();
+                } else {
+                    document.getElementById('admin-panel-btn').classList.add('hidden');
+                }
+                
+                // 登录成功后更新管理员计数（如果是管理员）
+                if (result.user.isAdmin) {
+                    updateAdminCounts();
+                }
+                } else {
+                    console.log('登录失败，用户名或密码错误');
+                    alert(result.message || '用户名或密码错误');
+                }
+            } catch (error) {
+                console.error('登录失败:', error);
+                // 更详细的错误信息
+                let errorMessage = '登录失败，请稍后重试';
+                if (error.message.includes('网络连接失败')) {
+                    errorMessage = '网络连接失败，请检查网络设置';
+                } else if (error.message.includes('Failed to fetch')) {
+                    errorMessage = '无法连接到服务器，请检查网络连接或服务器状态';
+                } else if (error.message.includes('timeout')) {
+                    errorMessage = '服务器响应超时，请稍后重试';
+                } else {
+                    errorMessage = '登录失败: ' + error.message;
+                }
+                alert(errorMessage);
+            } finally {
+                // 恢复按钮状态
+                loginButton.textContent = originalText;
+                loginButton.disabled = false;
+            }
+        }
+        
+        // 使用garbage_data.js中定义的userData对象
+        // 确保userData对象存在
+        if (typeof userData === 'undefined') {
+            window.userData = {
+                users: [
+                    { id: 1, username: "admin", password: "admin123", isAdmin: true, email: "admin@example.com" },
+                    { id: 2, username: "user1", password: "password123", isAdmin: false, email: "user1@example.com" }
+                ],
+                currentUser: null
+            };
+        }
+        
+        // 全局函数
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.add('hidden');
+            });
+            document.getElementById(pageId).classList.remove('hidden');
+            document.getElementById(pageId).classList.add('animate-fade-in');
+        }
+        
+        // 更新用户信息
+        function updateUserInfo() {
+            if (userData.currentUser) {
+                document.getElementById('user-name').textContent = userData.currentUser.username;
+                document.getElementById('user-email').textContent = userData.currentUser.email;
+                document.getElementById('user-avatar').textContent = userData.currentUser.username.charAt(0).toUpperCase();
+            }
+        }
+        
+        // 更新管理员统计数量
+        async function updateAdminCounts() {
+            try {
+                // 从服务器获取最新的错误报告
+                const reportsResponse = await fetch(apiBaseUrl + '/api/error-reports');
+                if (reportsResponse.ok) {
+                    const reports = await reportsResponse.json();
+                    const reportCount = reports.filter(r => r.reviewed !== true).length;
+                    
+                    const reportCountElement = document.getElementById('report-count');
+                    if (reportCountElement) {
+                        reportCountElement.textContent = reportCount;
+                    }
+                }
+                
+                // 从服务器获取最新的垃圾提交
+                const submissionsResponse = await fetch(apiBaseUrl + '/api/submissions');
+                if (submissionsResponse.ok) {
+                    const submissions = await submissionsResponse.json();
+                    const submissionCount = submissions.filter(s => s.reviewed !== true).length;
+                    
+                    const submissionCountElement = document.getElementById('submission-count');
+                    if (submissionCountElement) {
+                        submissionCountElement.textContent = submissionCount;
+                    }
+                }
+            } catch (error) {
+                console.error('更新管理员统计数量失败:', error);
+                // 失败时使用本地数据作为备选
+                if (typeof garbageData !== 'undefined' && garbageData.errorReports && garbageData.newGarbageSubmissions) {
+                    const reportCount = garbageData.errorReports.filter(r => r.reviewed !== true).length;
+                    const submissionCount = garbageData.newGarbageSubmissions.filter(s => s.reviewed !== true).length;
+                    
+                    const reportCountElement = document.getElementById('report-count');
+                    const submissionCountElement = document.getElementById('submission-count');
+                    
+                    if (reportCountElement) {
+                        reportCountElement.textContent = reportCount;
+                    }
+                    if (submissionCountElement) {
+                        submissionCountElement.textContent = submissionCount;
+                    }
+                }
+            }
+        }
+        
+        /**
+         * 显示提示信息
+         * 在页面顶部显示一个短暂的提示消息，用于反馈用户操作结果
+         * @param {string} message - 要显示的提示消息
+         * @param {number} duration - 提示消息显示的持续时间（毫秒），默认3000毫秒
+         */
+        function showToast(message, duration = 3000) {
+            const toast = document.getElementById('success-toast');
+            if (!toast) return;
+            
+            const toastMessage = document.getElementById('toast-message');
+            if (toastMessage) {
+                toastMessage.textContent = message;
+            }
+            toast.classList.remove('hidden');
+            
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, duration);
+        }
+        
+        /**
+         * 保存数据到本地存储
+         * 将应用数据保存到浏览器本地存储，包括垃圾分类数据、错误报告、新垃圾提交和用户数据
+         */
+        function saveToLocalStorage() {
+            try {
+                // 确保garbageData对象存在
+                if (typeof garbageData === 'undefined') return;
+                
+                // 保存垃圾分类数据
+                localStorage.setItem('garbageData', JSON.stringify({
+                    categories: garbageData.categories || [],
+                    searchData: garbageData.searchData || []
+                }));
+                
+                // 保存用户提交的错误报告
+                localStorage.setItem('errorReports', JSON.stringify(garbageData.errorReports || []));
+                
+                // 保存用户提交的新垃圾信息
+                localStorage.setItem('newGarbageSubmissions', JSON.stringify(garbageData.newGarbageSubmissions || []));
+                
+                // 保存用户数据
+                localStorage.setItem('userData', JSON.stringify(userData.users || []));
+                
+                console.log('数据保存成功');
+            } catch (error) {
+                console.error('保存数据到本地存储失败:', error);
+                // 即使保存失败，也继续执行，因为本地存储不是必须的
+            }
+        }
+        
+        async function renderMyReports() {
+            const reportsList = document.getElementById('my-reports-list');
+            
+            if (!reportsList) {
+                console.error('my-reports-list元素未找到');
+                return;
+            }
+            
+            if (!userData.currentUser) {
+                reportsList.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fa fa-user text-gray-400 text-4xl mb-3"></i>
+                        <p class="text-gray-600">请先登录</p>
+                        <p class="text-sm text-gray-500 mt-2">登录后查看您的错误报告</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            try {
+                // 从 API 获取错误报告
+                const response = await fetch(apiBaseUrl + '/api/error-reports');
+                if (!response.ok) throw new Error('Failed to fetch error reports');
+                const allReports = await response.json();
+                const reports = allReports.filter(report => report.username === userData.currentUser.username);
+                
+                if (reports.length === 0) {
+                    reportsList.innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fa fa-flag text-gray-400 text-4xl mb-3"></i>
+                            <p class="text-gray-600">暂无提交的错误报告</p>
+                            <p class="text-sm text-gray-500 mt-2">使用"报告错误"功能提交错误报告后，将显示在这里</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                reportsList.innerHTML = '';
+                
+                reports.forEach(report => {
+                    const currentCategory = garbageData.categories.find(cat => cat.id === report.currentCategory);
+                    const correctCategory = garbageData.categories.find(cat => cat.id === report.correctCategory);
+                    
+                    const reportItem = document.createElement('div');
+                    reportItem.className = 'bg-white p-4 rounded-xl card-shadow';
+                    reportItem.innerHTML = `
+                        <div class="space-y-3">
+                            <div>
+                                <h3 class="font-bold text-gray-800">${report.garbageName}</h3>
+                                <p class="text-sm text-gray-600">提交时间: ${new Date(report.timestamp).toLocaleString()}</p>
+                                <p class="text-sm text-gray-600">状态: ${report.reviewed ? (report.accepted ? '已接受' : '已拒绝') : '待审核'}</p>
+                            </div>
+                            
+                            <div class="flex items-center space-x-4">
+                                <div class="flex-1">
+                                    <p class="text-sm text-gray-600">当前分类</p>
+                                    <p class="font-medium" style="color: ${currentCategory ? currentCategory.color : '#999'}">${currentCategory ? currentCategory.name : '未知'}</p>
+                                </div>
+                                
+                                <i class="fa fa-arrow-right text-gray-400"></i>
+                                
+                                <div class="flex-1">
+                                    <p class="text-sm text-gray-600">建议分类</p>
+                                    <p class="font-medium" style="color: ${correctCategory ? correctCategory.color : '#999'}">${correctCategory ? correctCategory.name : '未知'}</p>
+                                </div>
+                            </div>
+                            
+                            ${report.description ? `
+                                <div>
+                                    <p class="text-sm text-gray-600">详细描述</p>
+                                    <p class="text-sm text-gray-700">${report.description}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                    reportsList.appendChild(reportItem);
+                });
+            } catch (error) {
+                console.error('渲染我的报告失败:', error);
+                reportsList.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fa fa-exclamation-circle text-gray-400 text-4xl mb-3"></i>
+                        <p class="text-gray-600">数据加载失败</p>
+                        <p class="text-sm text-gray-500 mt-2">请刷新页面重试</p>
+                    </div>
+                `;
+            }
+        }
+        
+        async function renderMySubmissions() {
+            const submissionsList = document.getElementById('my-submissions-list');
+            
+            if (!submissionsList) {
+                console.error('my-submissions-list元素未找到');
+                return;
+            }
+            
+            if (!userData.currentUser) {
+                submissionsList.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fa fa-user text-gray-400 text-4xl mb-3"></i>
+                        <p class="text-gray-600">请先登录</p>
+                        <p class="text-sm text-gray-500 mt-2">登录后查看您的新垃圾提交</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            try {
+                // 从 API 获取新垃圾提交
+                const response = await fetch(apiBaseUrl + '/api/submissions');
+                if (!response.ok) throw new Error('Failed to fetch submissions');
+                const allSubmissions = await response.json();
+                const submissions = allSubmissions.filter(submission => submission.username === userData.currentUser.username);
+                
+                if (submissions.length === 0) {
+                    submissionsList.innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fa fa-plus-circle text-gray-400 text-4xl mb-3"></i>
+                            <p class="text-gray-600">暂无提交的新垃圾信息</p>
+                            <p class="text-sm text-gray-500 mt-2">使用"添加垃圾"功能提交新垃圾信息后，将显示在这里</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                submissionsList.innerHTML = '';
+                
+                submissions.forEach(submission => {
+                    const category = garbageData.categories.find(cat => cat.id === submission.category);
+                    
+                    const submissionItem = document.createElement('div');
+                    submissionItem.className = 'bg-white p-4 rounded-xl card-shadow';
+                    submissionItem.innerHTML = `
+                        <div class="space-y-3">
+                            <div>
+                                <h3 class="font-bold text-gray-800">${submission.garbageName}</h3>
+                                <p class="text-sm text-gray-600">提交时间: ${new Date(submission.timestamp).toLocaleString()}</p>
+                                <p class="text-sm text-gray-600">状态: ${submission.reviewed ? (submission.accepted ? '已接受' : '已拒绝') : '待审核'}</p>
+                            </div>
+                            
+                            <div>
+                                <p class="text-sm text-gray-600">所属分类</p>
+                                <p class="font-medium" style="color: ${category ? category.color : '#999'}">${category ? category.name : '未知'}</p>
+                            </div>
+                            
+                            ${submission.tips ? `
+                                <div>
+                                    <p class="text-sm text-gray-600">投放提示</p>
+                                    <p class="text-sm text-gray-700">${submission.tips}</p>
+                                </div>
+                            ` : ''}
+                            
+                            ${submission.imageUrl ? `
+                                <div>
+                                    <p class="text-sm text-gray-600">图片</p>
+                                    <img src="${submission.imageUrl}" alt="${submission.garbageName}" class="w-full h-40 object-cover rounded-lg mt-1">
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                    submissionsList.appendChild(submissionItem);
+                });
+            } catch (error) {
+                console.error('渲染我的提交失败:', error);
+                submissionsList.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fa fa-exclamation-circle text-gray-400 text-4xl mb-3"></i>
+                        <p class="text-gray-600">数据加载失败</p>
+                        <p class="text-sm text-gray-500 mt-2">请刷新页面重试</p>
+                    </div>
+                `;
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOMContentLoaded事件触发');
+            
+            // 确保garbageData对象存在
+            if (typeof garbageData === 'undefined') {
+                console.log('garbageData对象不存在，创建默认对象');
+                window.garbageData = {
+                    categories: [],
+                    searchData: [],
+                    errorReports: [],
+                    newGarbageSubmissions: []
+                };
+            }
+            
+            // 云平台配置
+            const cloudConfig = {
+                apiUrl: 'https://api.example.com', // 实际应用中替换为真实的云服务器地址
+                syncInterval: 300000, // 5分钟同步一次
+                isConnected: false
+            };
+            
+            // 检测网络状态
+            function checkNetworkStatus() {
+                cloudConfig.isConnected = navigator.onLine;
+                updateSyncStatus();
+            }
+            
+            // 更新同步状态
+            function updateSyncStatus() {
+                // 这里可以添加同步状态显示
+                console.log('网络状态:', cloudConfig.isConnected ? '在线' : '离线');
+            }
+            
+            // 同步数据到云平台
+            async function syncToCloud() {
+                if (!cloudConfig.isConnected) return;
+                
+                try {
+                    // 模拟云平台同步
+                    console.log('正在同步数据到云平台...');
+                    
+                    // 实际应用中应该发送数据到云服务器
+                    // const response = await fetch(`${cloudConfig.apiUrl}/sync`, {
+                    //     method: 'POST',
+                    //     headers: {
+                    //         'Content-Type': 'application/json'
+                    //     },
+                    //     body: JSON.stringify({
+                    //         garbageData: {
+                    //             categories: garbageData.categories,
+                    //             searchData: garbageData.searchData
+                    //         },
+                    //         errorReports: garbageData.errorReports,
+                    //         newGarbageSubmissions: garbageData.newGarbageSubmissions,
+                    //         userData: userData.users
+                    //     })
+                    // });
+                    
+                    // 模拟同步成功
+                    setTimeout(() => {
+                        console.log('数据同步成功');
+                        showToast('数据已同步到云平台');
+                    }, 1000);
+                } catch (error) {
+                    console.error('同步到云平台失败:', error);
+                }
+            }
+            
+            // 从云平台同步数据
+            async function syncFromCloud() {
+                if (!cloudConfig.isConnected) return;
+                
+                try {
+                    // 模拟从云平台同步
+                    console.log('正在从云平台同步数据...');
+                    
+                    // 实际应用中应该从云服务器获取数据
+                    // const response = await fetch(`${cloudConfig.apiUrl}/sync`);
+                    // const data = await response.json();
+                    
+                    // 模拟同步成功
+                    setTimeout(() => {
+                        console.log('从云平台同步数据成功');
+                        showToast('已从云平台同步最新数据');
+                    }, 1000);
+                } catch (error) {
+                    console.error('从云平台同步失败:', error);
+                }
+            }
+            
+            // 初始化本地存储
+            function initLocalStorage() {
+                console.log('初始化本地存储');
+                
+                // 确保garbageData.errorReports和garbageData.newGarbageSubmissions存在
+                if (!garbageData.errorReports) {
+                    garbageData.errorReports = [];
+                }
+                if (!garbageData.newGarbageSubmissions) {
+                    garbageData.newGarbageSubmissions = [];
+                }
+                
+                // 初始化垃圾分类数据
+                if (!localStorage.getItem('garbageData')) {
+                    localStorage.setItem('garbageData', JSON.stringify({
+                        categories: garbageData.categories || [],
+                        searchData: garbageData.searchData || []
+                    }));
+                }
+                
+                // 初始化用户提交的错误报告
+                if (!localStorage.getItem('errorReports')) {
+                    localStorage.setItem('errorReports', JSON.stringify([]));
+                }
+                
+                // 初始化用户提交的新垃圾信息
+                if (!localStorage.getItem('newGarbageSubmissions')) {
+                    localStorage.setItem('newGarbageSubmissions', JSON.stringify([]));
+                }
+                
+                // 初始化搜索历史
+                if (!localStorage.getItem('searchHistory')) {
+                    localStorage.setItem('searchHistory', JSON.stringify([]));
+                }
+                
+                // 初始化用户数据
+                if (!localStorage.getItem('userData')) {
+                    localStorage.setItem('userData', JSON.stringify(userData.users));
+                } else {
+                    try {
+                        const loadedUsers = JSON.parse(localStorage.getItem('userData'));
+                        // 确保loadedUsers是一个数组
+                        if (Array.isArray(loadedUsers)) {
+                            userData.users = loadedUsers;
+                        } else {
+                            throw new Error('用户数据格式错误');
+                        }
+                    } catch (error) {
+                        console.error('加载用户数据失败，使用默认数据:', error);
+                        userData.users = [
+                            { id: 1, username: "admin", password: "admin123", isAdmin: true, email: "admin@example.com" },
+                            { id: 2, username: "user1", password: "password123", isAdmin: false, email: "user1@example.com" }
+                        ];
+                        localStorage.setItem('userData', JSON.stringify(userData.users));
+                    }
+                }
+                
+                // 从本地存储加载数据
+                try {
+                    garbageData.errorReports = JSON.parse(localStorage.getItem('errorReports'));
+                } catch (error) {
+                    console.error('加载错误报告失败，使用空数组:', error);
+                    garbageData.errorReports = [];
+                    localStorage.setItem('errorReports', JSON.stringify([]));
+                }
+                
+                try {
+                    garbageData.newGarbageSubmissions = JSON.parse(localStorage.getItem('newGarbageSubmissions'));
+                } catch (error) {
+                    console.error('加载新垃圾提交失败，使用空数组:', error);
+                    garbageData.newGarbageSubmissions = [];
+                    localStorage.setItem('newGarbageSubmissions', JSON.stringify([]));
+                }
+                
+                try {
+                    // 从本地存储加载垃圾分类数据
+                    const storedData = JSON.parse(localStorage.getItem('garbageData'));
+                    garbageData.categories = storedData.categories;
+                    garbageData.searchData = storedData.searchData;
+                } catch (error) {
+                    console.error('加载垃圾分类数据失败，使用默认数据:', error);
+                    localStorage.setItem('garbageData', JSON.stringify({
+                        categories: garbageData.categories || [],
+                        searchData: garbageData.searchData || []
+                    }));
+                }
+                
+                // 检测网络状态
+                checkNetworkStatus();
+                
+                // 尝试从云平台同步数据
+                syncFromCloud();
+                
+                // 设置定期同步
+                setInterval(syncToCloud, cloudConfig.syncInterval);
+            }
+            
+            // 初始化本地存储
+            initLocalStorage();
+            
+            // 登录功能
+            console.log('绑定登录表单事件监听器');
+            const loginForm = document.getElementById('login-form');
+            console.log('登录表单元素:', loginForm);
+            
+            if (loginForm) {
+                console.log('登录表单事件监听器绑定成功');
+                loginForm.addEventListener('submit', handleLogin);
+            } else {
+                console.error('登录表单元素未找到');
+            }
+            
+            // 注册功能
+            console.log('绑定注册表单事件监听器');
+            const registerForm = document.getElementById('register-form');
+            console.log('注册表单元素:', registerForm);
+            
+            if (registerForm) {
+                console.log('注册表单事件监听器绑定成功');
+                registerForm.addEventListener('submit', async function(e) {
+                    console.log('注册表单提交事件触发');
+                    e.preventDefault();
+                    
+                    console.log('注册表单提交');
+                    
+                    const username = document.getElementById('reg-username').value;
+                    const email = document.getElementById('reg-email').value;
+                    const password = document.getElementById('reg-password').value;
+                    
+                    console.log('用户名:', username);
+                    console.log('邮箱:', email);
+                    console.log('密码:', password);
+                    
+                    // 显示加载状态
+                    const registerButton = document.querySelector('#register-form button[type="submit"]');
+                    const originalText = registerButton.textContent;
+                    registerButton.textContent = '注册中...';
+                    registerButton.disabled = true;
+                    
+                    try {
+                        // 检查网络连接
+                        if (!navigator.onLine) {
+                            throw new Error('网络连接失败，请检查网络设置');
+                        }
+                        
+                        // 检查用户名是否已存在
+                        console.log('开始检查用户名是否已存在');
+                        const usersResponse = await fetch(apiBaseUrl + '/api/users');
+                        if (!usersResponse.ok) throw new Error('获取用户列表失败');
+                        const existingUsers = await usersResponse.json();
+                        
+                        if (existingUsers.some(u => u.username === username)) {
+                            console.log('用户名已存在');
+                            alert('用户名已存在');
+                            return;
+                        }
+                        
+                        // 创建新用户
+                        const newUser = {
+                            username: username,
+                            password: password,
+                            email: email,
+                            isAdmin: false
+                        };
+                        
+                        console.log('创建新用户:', newUser);
+                        
+                        // 发送到 API
+                        console.log('开始发送注册请求');
+                        // 设置请求超时
+                        const controller = new AbortController();
+                        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10秒超时
+                        
+                        const response = await fetch(apiBaseUrl + '/api/users', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(newUser),
+                            signal: controller.signal
+                        });
+                        
+                        clearTimeout(timeoutId);
+                        
+                        if (!response.ok) throw new Error('创建用户失败');
+                        
+                        const createdUser = await response.json();
+                        console.log('用户创建成功:', createdUser);
+                        
+                        // 更新全局用户数据
+                        userData.currentUser = createdUser;
+                        userData.users = [...existingUsers, createdUser];
+                        
+                        showPage('home-page');
+                        updateUserInfo();
+                        showToast('注册成功');
+                        console.log('注册成功，跳转到主页');
+                    } catch (error) {
+                        console.error('注册失败:', error);
+                        // 更详细的错误信息
+                        let errorMessage = '注册失败，请稍后重试';
+                        if (error.message.includes('网络连接失败')) {
+                            errorMessage = '网络连接失败，请检查网络设置';
+                        } else if (error.message.includes('Failed to fetch')) {
+                            errorMessage = '无法连接到服务器，请检查网络连接或服务器状态';
+                        } else if (error.message.includes('timeout')) {
+                            errorMessage = '服务器响应超时，请稍后重试';
+                        } else {
+                            errorMessage = '注册失败: ' + error.message;
+                        }
+                        alert(errorMessage);
+                    } finally {
+                        // 恢复按钮状态
+                        registerButton.textContent = originalText;
+                        registerButton.disabled = false;
+                    }
+                });
+            } else {
+                console.error('注册表单元素未找到');
+            }
+            
+
+            
+
+            
+            // 计算字符串相似度（Levenshtein距离）
+            function calculateSimilarity(str1, str2) {
+                const len1 = str1.length;
+                const len2 = str2.length;
+                const matrix = [];
+                
+                for (let i = 0; i <= len1; i++) {
+                    matrix[i] = [];
+                    for (let j = 0; j <= len2; j++) {
+                        if (i === 0) {
+                            matrix[i][j] = j;
+                        } else if (j === 0) {
+                            matrix[i][j] = i;
+                        } else {
+                            matrix[i][j] = Math.min(
+                                matrix[i-1][j-1] + (str1[i-1] === str2[j-1] ? 0 : 1),
+                                matrix[i-1][j] + 1,
+                                matrix[i][j-1] + 1
+                            );
+                        }
+                    }
+                }
+                
+                const maxLength = Math.max(len1, len2);
+                return (maxLength - matrix[len1][len2]) / maxLength;
+            }
+            
+            // 搜索功能
+            async function searchGarbage(keyword) {
+                if (!keyword.trim()) return [];
+                
+                // 首先尝试使用本地的garbageData进行搜索
+                let localResults = [];
+                const seenNames = new Set();
+                
+                try {
+                    // 搜索searchData
+                    if (garbageData && garbageData.searchData) {
+                        garbageData.searchData.forEach(item => {
+                            if (item && item.name) {
+                                const itemName = item.name.toLowerCase();
+                                if (itemName.includes(keyword.toLowerCase())) {
+                                    localResults.push(item);
+                                    seenNames.add(item.name);
+                                }
+                            }
+                        });
+                    }
+                    
+                    // 搜索分类中的物品和例子
+                    if (garbageData && garbageData.categories) {
+                        garbageData.categories.forEach(category => {
+                            if (category && category.items) {
+                                category.items.forEach(item => {
+                                    // 搜索物品名称
+                                    if (item && item.name) {
+                                        const itemName = item.name.toLowerCase();
+                                        if (itemName.includes(keyword.toLowerCase()) && !seenNames.has(item.name)) {
+                                            localResults.push({
+                                                name: item.name,
+                                                category: category.id,
+                                                tips: ''
+                                            });
+                                            seenNames.add(item.name);
+                                        }
+                                    }
+                                    
+                                    // 搜索例子
+                                    if (item && item.examples) {
+                                        item.examples.forEach(example => {
+                                            if (example) {
+                                                const exampleName = example.toLowerCase();
+                                                if (exampleName.includes(keyword.toLowerCase()) && !seenNames.has(example)) {
+                                                    localResults.push({
+                                                        name: example,
+                                                        category: category.id,
+                                                        tips: ''
+                                                    });
+                                                    seenNames.add(example);
+                                                }
+                                            }
+                                        });
+                                    }
+                                });
+                            }
+                        });
+                    }
+                } catch (localError) {
+                    console.error('本地搜索失败:', localError);
+                }
+                
+                // 然后尝试从服务器获取搜索结果（已接受的新垃圾）
+                let serverResults = [];
+                try {
+                    const response = await fetch(`${apiBaseUrl}/api/search?keyword=${encodeURIComponent(keyword)}`);
+                    if (response.ok) {
+                        serverResults = await response.json();
+                    }
+                } catch (serverError) {
+                    console.error('服务器搜索失败:', serverError);
+                }
+                
+                // 合并结果，去重
+                const allResults = [...localResults];
+                const allSeenNames = new Set(localResults.map(item => item.name));
+                
+                serverResults.forEach(item => {
+                    if (item && item.name && !allSeenNames.has(item.name)) {
+                        allResults.push(item);
+                        allSeenNames.add(item.name);
+                    }
+                });
+                
+                // 保存搜索历史（无论结果是否为空）
+                try {
+                    let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                    const newHistoryItem = {
+                        keyword: keyword,
+                        timestamp: new Date().getTime()
+                    };
+                    
+                    // 避免重复
+                    history = history.filter(item => item.keyword !== keyword);
+                    history.unshift(newHistoryItem);
+                    
+                    // 只保留最近10条
+                    if (history.length > 10) {
+                        history = history.slice(0, 10);
+                    }
+                    
+                    localStorage.setItem('searchHistory', JSON.stringify(history));
+                } catch (historyError) {
+                    console.error('保存搜索历史失败:', historyError);
+                }
+                
+                return allResults;
+            }
+            
+            // 渲染搜索结果
+            function renderSearchResults(results, keyword) {
+                const resultsContainer = document.getElementById('search-results');
+                resultsContainer.innerHTML = '';
+                
+                if (results.length === 0) {
+                    resultsContainer.innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fa fa-search text-gray-400 text-4xl mb-3"></i>
+                            <p class="text-gray-600">未找到相关结果</p>
+                            <p class="text-sm text-gray-500 mt-2">请尝试其他关键词，或提交新的垃圾信息</p>
+                            <button id="add-garbage-from-search" class="mt-4 bg-primary text-white py-3 px-6 rounded-lg font-medium hover:bg-blue-600 transition-colors duration-300 btn-shadow btn-touch touch-target">
+                                提交新垃圾
+                            </button>
+                        </div>
+                    `;
+                    
+                    // 添加提交新垃圾按钮的事件监听器
+                    document.getElementById('add-garbage-from-search').addEventListener('click', function() {
+                        showPage('add-garbage-page');
+                        // 预填搜索关键词到新垃圾名称字段
+                        const newGarbageName = document.getElementById('new-garbage-name');
+                        if (newGarbageName && keyword) {
+                            newGarbageName.value = keyword;
+                        }
+                    });
+                    
+                    return;
+                }
+                
+                // 显示精确匹配结果
+                const exactResults = results.filter(item => !item.similarity);
+                const fuzzyResults = results.filter(item => item.similarity);
+                
+                if (exactResults.length > 0) {
+                    exactResults.forEach(item => {
+                        const category = garbageData.categories.find(cat => cat.id === item.category);
+                        
+                        const resultItem = document.createElement('div');
+                        resultItem.className = 'bg-white p-4 rounded-xl card-shadow';
+                        resultItem.innerHTML = `
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 rounded-full flex items-center justify-center mr-4" style="background-color: ${category.color}30; color: ${category.color}">
+                                    <i class="fa fa-${category.icon} text-xl"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-gray-800">${item.name}</h3>
+                                    <p class="text-sm text-gray-600">属于 ${category.name}</p>
+                                    ${item.tips ? `<p class="text-sm text-gray-500 mt-1">${item.tips}</p>` : ''}
+                                </div>
+                                ${userData.currentUser && userData.currentUser.isAdmin ? `
+                                    <button class="delete-garbage-btn text-red-500 hover:text-red-700 p-2" data-garbage-name="${item.name}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        `;
+                        
+                        resultsContainer.appendChild(resultItem);
+                    });
+                }
+                
+                // 显示模糊匹配结果
+                if (fuzzyResults.length > 0) {
+                    const fuzzyHeader = document.createElement('div');
+                    fuzzyHeader.className = 'mt-6 mb-3';
+                    fuzzyHeader.innerHTML = `
+                        <h3 class="font-bold text-gray-700">相关推荐</h3>
+                        <p class="text-sm text-gray-500">未找到完全匹配的结果，以下是相关推荐</p>
+                    `;
+                    resultsContainer.appendChild(fuzzyHeader);
+                    
+                    fuzzyResults.forEach(item => {
+                        const category = garbageData.categories.find(cat => cat.id === item.category);
+                        
+                        const resultItem = document.createElement('div');
+                        resultItem.className = 'bg-white p-4 rounded-xl card-shadow';
+                        resultItem.innerHTML = `
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 rounded-full flex items-center justify-center mr-4" style="background-color: ${category.color}30; color: ${category.color}">
+                                    <i class="fa fa-${category.icon} text-xl"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-gray-800">${item.name}</h3>
+                                    <p class="text-sm text-gray-600">属于 ${category.name}</p>
+                                    ${item.tips ? `<p class="text-sm text-gray-500 mt-1">${item.tips}</p>` : ''}
+                                    <p class="text-xs text-gray-400 mt-1">相似度: ${Math.round(item.similarity * 100)}%</p>
+                                </div>
+                                ${userData.currentUser && userData.currentUser.isAdmin ? `
+                                    <button class="delete-garbage-btn text-red-500 hover:text-red-700 p-2" data-garbage-name="${item.name}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        `;
+                        
+                        resultsContainer.appendChild(resultItem);
+                    });
+                }
+                
+                // 添加提交新垃圾按钮
+                const addButton = document.createElement('div');
+                addButton.className = 'mt-6 text-center';
+                addButton.innerHTML = `
+                    <button id="add-garbage-from-results" class="bg-primary text-white py-3 px-6 rounded-lg font-medium hover:bg-blue-600 transition-colors duration-300 btn-shadow btn-touch touch-target">
+                        提交新垃圾
+                    </button>
+                `;
+                resultsContainer.appendChild(addButton);
+                
+                // 添加提交新垃圾按钮的事件监听器
+                document.getElementById('add-garbage-from-results').addEventListener('click', function() {
+                    showPage('add-garbage-page');
+                    // 预填搜索关键词到新垃圾名称字段
+                    const newGarbageName = document.getElementById('new-garbage-name');
+                    if (newGarbageName && keyword) {
+                        newGarbageName.value = keyword;
+                    }
+                });
+                
+                // 添加删除垃圾按钮的事件监听器
+                document.querySelectorAll('.delete-garbage-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const garbageName = this.getAttribute('data-garbage-name');
+                        deleteGarbage(garbageName, keyword);
+                    });
+                });
+            }
+            
+            // 删除垃圾搜索结果
+            async function deleteGarbage(garbageName, keyword) {
+                try {
+                    // 显示确认对话框
+                    if (!confirm(`确定要删除垃圾"${garbageName}"吗？`)) {
+                        return;
+                    }
+                    
+                    // 发送删除请求
+                    const response = await fetch(`${apiBaseUrl}/api/garbage/${encodeURIComponent(garbageName)}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    if (!response.ok) throw new Error('删除失败');
+                    
+                    const result = await response.json();
+                    
+                    if (result.deleted) {
+                        showToast('垃圾数据已删除');
+                        // 重新搜索以更新结果
+                        if (keyword) {
+                            const results = await searchGarbage(keyword);
+                            renderSearchResults(results, keyword);
+                        }
+                    } else {
+                        showToast('未找到垃圾数据');
+                    }
+                } catch (error) {
+                    console.error('删除垃圾失败:', error);
+                    alert('删除垃圾失败，请稍后重试');
+                }
+            }
+            
+            // 渲染分类详情
+            function renderCategoryDetail(categoryId) {
+                const category = garbageData.categories.find(cat => cat.id === parseInt(categoryId));
+                if (!category) return;
+                
+                document.getElementById('category-title').textContent = category.name;
+                
+                const contentContainer = document.getElementById('category-content');
+                contentContainer.innerHTML = `
+                    <div class="bg-white rounded-xl p-6 card-shadow">
+                        <div class="flex items-center mb-4">
+                            <div class="w-16 h-16 rounded-full flex items-center justify-center mr-4" style="background-color: ${category.color}">
+                                <i class="fa fa-${category.icon} text-white text-2xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-800">${category.name}</h2>
+                                <p class="text-gray-600">${category.description}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 card-shadow">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4">常见物品</h2>
+                        <div class="space-y-4">
+                            ${category.items.map(item => `
+                                <div>
+                                    <h3 class="font-bold text-gray-800 mb-2">${item.name}</h3>
+                                    <div class="flex flex-wrap gap-2">
+                                        ${item.examples.map(example => `
+                                            <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm">${example}</span>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-6 card-shadow">
+                        <h2 class="text-xl font-bold text-gray-800 mb-4">投放提示</h2>
+                        <ul class="space-y-2 text-gray-700">
+                            ${getCategoryTips(category.id).map(tip => `
+                                <li class="flex items-start">
+                                    <i class="fa fa-check-circle text-${getCategoryColorClass(category.id)} mt-1 mr-2"></i>
+                                    <span>${tip}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            // 获取分类提示
+            function getCategoryTips(categoryId) {
+                const tips = {
+                    1: [
+                        '请将可回收物清洗干净，避免污染',
+                        '尽量将物品压扁，减少占用空间',
+                        '纸张类请去除塑料封面、订书钉等',
+                        '塑料类请去除残留的食物或液体',
+                        '玻璃类请小心轻放，避免破损'
+                    ],
+                    2: [
+                        '有害垃圾请单独存放，避免与其他垃圾混放',
+                        '废电池请放入专用回收容器',
+                        '废灯管请小心轻放，避免破损',
+                        '过期药品请连同包装一起投放',
+                        '废化学品请确保容器无泄漏'
+                    ],
+                    3: [
+                        '厨余垃圾请沥干水分后投放',
+                        '请去除食物的包装物',
+                        '大骨头、贝壳等不易腐烂的物品请投放到其他垃圾',
+                        '请将厨余垃圾袋装后投放，避免滴漏',
+                        '过期食品请去除包装后投放'
+                    ],
+                    4: [
+                        '其他垃圾请投放到灰色垃圾桶',
+                        '请将垃圾袋装后投放',
+                        '污染的纸巾、湿巾等请投放到其他垃圾',
+                        '一次性餐具请投放到其他垃圾',
+                        '陶瓷碎片请用纸巾包裹后投放'
+                    ]
+                };
+                
+                return tips[categoryId] || [];
+            }
+            
+            // 获取分类颜色类
+            function getCategoryColorClass(categoryId) {
+                const colors = {
+                    1: 'blue-500',
+                    2: 'red-500',
+                    3: 'green-500',
+                    4: 'gray-500'
+                };
+                
+                return colors[categoryId] || 'gray-500';
+            }
+            
+            // 渲染错误报告列表
+            async function renderReportsList() {
+                const reportsList = document.getElementById('reports-list');
+                reportsList.innerHTML = '';
+                
+                try {
+                    // 从 API 获取错误报告
+                    const response = await fetch(apiBaseUrl + '/api/error-reports');
+                    if (!response.ok) throw new Error('Failed to fetch error reports');
+                    const allReports = await response.json();
+                    const reports = allReports.filter(r => !r.reviewed);
+                    
+                    if (reports.length === 0) {
+                        reportsList.innerHTML = `
+                            <div class="text-center py-8">
+                                <i class="fa fa-check-circle text-gray-400 text-4xl mb-3"></i>
+                                <p class="text-gray-600">暂无待审核的错误报告</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    reports.forEach((report) => {
+                        const currentCategory = garbageData.categories.find(cat => cat.id === report.currentCategory);
+                        const correctCategory = garbageData.categories.find(cat => cat.id === report.correctCategory);
+                        
+                        const reportItem = document.createElement('div');
+                        reportItem.className = 'bg-white p-4 rounded-xl card-shadow';
+                        reportItem.innerHTML = `
+                            <div class="space-y-3">
+                                <div>
+                                    <h3 class="font-bold text-gray-800">${report.garbageName}</h3>
+                                    <p class="text-sm text-gray-600">提交者: ${report.username} | 时间: ${new Date(report.timestamp).toLocaleString()}</p>
+                                </div>
+                                
+                                <div class="flex items-center space-x-4">
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-600">当前分类</p>
+                                        <p class="font-medium" style="color: ${currentCategory.color}">${currentCategory.name}</p>
+                                    </div>
+                                    
+                                    <i class="fa fa-arrow-right text-gray-400"></i>
+                                    
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-600">建议分类</p>
+                                        <p class="font-medium" style="color: ${correctCategory.color}">${correctCategory.name}</p>
+                                    </div>
+                                </div>
+                                
+                                ${report.description ? `
+                                    <div>
+                                        <p class="text-sm text-gray-600">详细描述</p>
+                                        <p class="text-sm text-gray-700">${report.description}</p>
+                                    </div>
+                                ` : ''}
+                                
+                                <div class="flex space-x-2 pt-2">
+                                    <button class="accept-report-btn flex-1 bg-green-500 text-white py-2 rounded-lg text-sm hover:bg-green-600 transition-colors btn-touch touch-target" data-report-id="${report._id || report.id}">
+                                        接受
+                                    </button>
+                                    <button class="reject-report-btn flex-1 bg-gray-500 text-white py-2 rounded-lg text-sm hover:bg-gray-600 transition-colors btn-touch touch-target" data-report-id="${report._id || report.id}">
+                                        拒绝
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        
+                        reportsList.appendChild(reportItem);
+                    });
+                    
+                    // 添加事件监听器
+                    document.querySelectorAll('.accept-report-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const reportId = this.getAttribute('data-report-id');
+                            acceptReport(reportId);
+                        });
+                    });
+                    
+                    document.querySelectorAll('.reject-report-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const reportId = this.getAttribute('data-report-id');
+                            rejectReport(reportId);
+                        });
+                    });
+                } catch (error) {
+                    console.error('渲染错误报告列表失败:', error);
+                    reportsList.innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fa fa-exclamation-circle text-gray-400 text-4xl mb-3"></i>
+                            <p class="text-gray-600">加载错误报告失败</p>
+                            <p class="text-sm text-gray-500 mt-2">请稍后重试</p>
+                        </div>
+                    `;
+                }
+            }
+            
+            // 渲染新垃圾提交列表
+            async function renderSubmissionsList() {
+                const submissionsList = document.getElementById('submissions-list');
+                submissionsList.innerHTML = '';
+                
+                try {
+                    // 从 API 获取新垃圾提交
+                    const response = await fetch(apiBaseUrl + '/api/submissions');
+                    if (!response.ok) throw new Error('Failed to fetch submissions');
+                    const allSubmissions = await response.json();
+                    const submissions = allSubmissions.filter(s => !s.reviewed);
+                    
+                    if (submissions.length === 0) {
+                        submissionsList.innerHTML = `
+                            <div class="text-center py-8">
+                                <i class="fa fa-check-circle text-gray-400 text-4xl mb-3"></i>
+                                <p class="text-gray-600">暂无待审核的新垃圾提交</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    submissions.forEach((submission) => {
+                        const category = garbageData.categories.find(cat => cat.id === submission.category);
+                        
+                        const submissionItem = document.createElement('div');
+                        submissionItem.className = 'bg-white p-4 rounded-xl card-shadow';
+                        submissionItem.innerHTML = `
+                            <div class="space-y-3">
+                                <div>
+                                    <h3 class="font-bold text-gray-800">${submission.garbageName}</h3>
+                                    <p class="text-sm text-gray-600">提交者: ${submission.username} | 时间: ${new Date(submission.timestamp).toLocaleString()}</p>
+                                </div>
+                                
+                                <div>
+                                    <p class="text-sm text-gray-600">建议分类</p>
+                                    <p class="font-medium" style="color: ${category.color}">${category.name}</p>
+                                </div>
+                                
+                                ${submission.tips ? `
+                                    <div>
+                                        <p class="text-sm text-gray-600">投放提示</p>
+                                        <p class="text-sm text-gray-700">${submission.tips}</p>
+                                    </div>
+                                ` : ''}
+                                
+                                ${submission.imageUrl ? `
+                                    <div>
+                                        <p class="text-sm text-gray-600">图片</p>
+                                        <img src="${submission.imageUrl}" alt="${submission.garbageName}" class="w-full h-40 object-cover rounded-lg mt-1">
+                                    </div>
+                                ` : ''}
+                                
+                                <div class="flex space-x-2 pt-2">
+                                    <button class="accept-submission-btn flex-1 bg-green-500 text-white py-2 rounded-lg text-sm hover:bg-green-600 transition-colors btn-touch touch-target" data-submission-id="${submission._id || submission.id}">
+                                        接受
+                                    </button>
+                                    <button class="reject-submission-btn flex-1 bg-gray-500 text-white py-2 rounded-lg text-sm hover:bg-gray-600 transition-colors btn-touch touch-target" data-submission-id="${submission._id || submission.id}">
+                                        拒绝
+                                    </button>
+                                    <button class="delete-submission-btn flex-1 bg-red-500 text-white py-2 rounded-lg text-sm hover:bg-red-600 transition-colors btn-touch touch-target" data-submission-id="${submission._id || submission.id}">
+                                        删除
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        
+                        submissionsList.appendChild(submissionItem);
+                    });
+                    
+                    // 添加事件监听器
+                    document.querySelectorAll('.accept-submission-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const submissionId = this.getAttribute('data-submission-id');
+                            acceptSubmission(submissionId);
+                        });
+                    });
+                    
+                    document.querySelectorAll('.reject-submission-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const submissionId = this.getAttribute('data-submission-id');
+                            rejectSubmission(submissionId);
+                        });
+                    });
+                    
+                    document.querySelectorAll('.delete-submission-btn').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const submissionId = this.getAttribute('data-submission-id');
+                            deleteSubmission(submissionId);
+                        });
+                    });
+                } catch (error) {
+                    console.error('渲染新垃圾提交列表失败:', error);
+                    submissionsList.innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fa fa-exclamation-circle text-gray-400 text-4xl mb-3"></i>
+                            <p class="text-gray-600">加载新垃圾提交失败</p>
+                            <p class="text-sm text-gray-500 mt-2">请稍后重试</p>
+                        </div>
+                    `;
+                }
+            }
+            
+            // 接受错误报告
+            async function acceptReport(reportId) {
+                try {
+                    // 发送更新请求
+                    const response = await fetch(`${apiBaseUrl}/api/error-reports/${reportId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ reviewed: true, accepted: true })
+                    });
+                    
+                    if (!response.ok) throw new Error('Failed to update report');
+                    
+                    // 重新渲染报告列表
+                    await renderReportsList();
+                    updateAdminCounts();
+                    showToast('已接受错误报告');
+                } catch (error) {
+                    console.error('接受错误报告失败:', error);
+                    alert('接受错误报告失败，请稍后重试');
+                }
+            }
+            
+            // 拒绝错误报告
+            async function rejectReport(reportId) {
+                try {
+                    // 发送更新请求
+                    const response = await fetch(`${apiBaseUrl}/api/error-reports/${reportId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ reviewed: true, accepted: false })
+                    });
+                    
+                    if (!response.ok) throw new Error('Failed to update report');
+                    
+                    // 重新渲染报告列表
+                    await renderReportsList();
+                    updateAdminCounts();
+                    showToast('已拒绝错误报告');
+                } catch (error) {
+                    console.error('拒绝错误报告失败:', error);
+                    alert('拒绝错误报告失败，请稍后重试');
+                }
+            }
+            
+            // 接受新垃圾提交
+            async function acceptSubmission(submissionId) {
+                try {
+                    // 先获取提交详情
+                    const submissionResponse = await fetch(`${apiBaseUrl}/api/submissions/${submissionId}`);
+                    if (!submissionResponse.ok) throw new Error('Failed to fetch submission');
+                    const submission = await submissionResponse.json();
+                    
+                    // 发送更新请求
+                    const response = await fetch(`${apiBaseUrl}/api/submissions/${submissionId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ reviewed: true, accepted: true })
+                    });
+                    
+                    if (!response.ok) throw new Error('Failed to update submission');
+                    
+                    // 将新垃圾添加到搜索数据中
+                    if (submission) {
+                        const newGarbage = {
+                            name: submission.garbageName,
+                            category: submission.category,
+                            tips: submission.tips || ''
+                        };
+                        
+                        // 检查是否已存在
+                        const exists = garbageData.searchData.some(item => item.name === newGarbage.name);
+                        if (!exists) {
+                            garbageData.searchData.push(newGarbage);
+                            console.log('新垃圾已添加到搜索数据:', newGarbage);
+                            // 保存到本地存储
+                            localStorage.setItem('garbageData', JSON.stringify({
+                                categories: garbageData.categories || [],
+                                searchData: garbageData.searchData || []
+                            }));
+                        }
+                    }
+                    
+                    // 重新渲染提交列表
+                    await renderSubmissionsList();
+                    updateAdminCounts();
+                    showToast('已接受新垃圾提交并添加到分类数据');
+                } catch (error) {
+                    console.error('接受新垃圾提交失败:', error);
+                    alert('接受新垃圾提交失败，请稍后重试');
+                }
+            }
+            
+            // 拒绝新垃圾提交
+            async function rejectSubmission(submissionId) {
+                try {
+                    // 发送更新请求
+                    const response = await fetch(`${apiBaseUrl}/api/submissions/${submissionId}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ reviewed: true, accepted: false })
+                    });
+                    
+                    if (!response.ok) throw new Error('Failed to update submission');
+                    
+                    // 重新渲染提交列表
+                    await renderSubmissionsList();
+                    updateAdminCounts();
+                    showToast('已拒绝新垃圾提交');
+                } catch (error) {
+                    console.error('拒绝新垃圾提交失败:', error);
+                    alert('拒绝新垃圾提交失败，请稍后重试');
+                }
+            }
+            
+            // 删除新垃圾提交
+            async function deleteSubmission(submissionId) {
+                try {
+                    // 显示确认对话框
+                    if (!confirm('确定要删除这个垃圾提交吗？')) {
+                        return;
+                    }
+                    
+                    // 发送删除请求
+                    const response = await fetch(`${apiBaseUrl}/api/submissions/${submissionId}`, {
+                        method: 'DELETE'
+                    });
+                    
+                    if (!response.ok) throw new Error('Failed to delete submission');
+                    
+                    // 重新渲染提交列表
+                    await renderSubmissionsList();
+                    updateAdminCounts();
+                    showToast('已删除垃圾提交');
+                } catch (error) {
+                    console.error('删除垃圾提交失败:', error);
+                    alert('删除垃圾提交失败，请稍后重试');
+                }
+            }
+            
+            // 获取垃圾物品类型
+            function getGarbageItemType(name, categoryId) {
+                // 根据垃圾名称和分类推断物品类型
+                const typeMap = {
+                    1: {
+                        '纸': '废纸',
+                        '塑料': '废塑料',
+                        '玻璃': '废玻璃',
+                        '金属': '废金属',
+                        '布': '废旧纺织物',
+                        '衣': '废旧纺织物',
+                        '鞋': '废旧纺织物',
+                        '电子': '废电子电器',
+                        '手机': '废电子电器',
+                        '充电': '废电子电器'
+                    },
+                    2: {
+                        '电池': '废电池',
+                        '灯': '废灯管',
+                        '药': '废药品',
+                        '漆': '废化学品',
+                        '杀虫': '废化学品',
+                        '染发': '废化学品'
+                    },
+                    3: {
+                        '饭': '剩菜剩饭',
+                        '菜': '剩菜剩饭',
+                        '肉': '肉禽废弃物',
+                        '鱼': '水产废弃物',
+                        '果': '瓜果皮核',
+                        '皮': '瓜果皮核',
+                        '叶': '瓜果皮核',
+                        '渣': '其他厨余垃圾'
+                    },
+                    4: {
+                        '纸': '废纸类',
+                        '巾': '废纸类',
+                        '袋': '废塑料类',
+                        '一次性': '一次性用品',
+                        '骨头': '其他垃圾',
+                        '壳': '其他垃圾'
+                    }
+                };
+                
+                const types = typeMap[categoryId] || {};
+                
+                for (const [keyword, type] of Object.entries(types)) {
+                    if (name.includes(keyword)) {
+                        return type;
+                    }
+                }
+                
+                // 默认类型
+                const defaultTypes = {
+                    1: '其他可回收物',
+                    2: '其他有害垃圾',
+                    3: '其他厨余垃圾',
+                    4: '其他垃圾'
+                };
+                
+                return defaultTypes[categoryId] || '其他';
+            }
+            
+            // 事件监听器
+            
+            // 登录/注册切换
+            document.getElementById('show-register').addEventListener('click', function() {
+                showPage('register-page');
+            });
+            
+            document.getElementById('show-login').addEventListener('click', function() {
+                showPage('login-page');
+            });
+            
+            // 主页搜索按钮
+            document.getElementById('search-btn').addEventListener('click', function() {
+                const searchBar = document.getElementById('search-bar');
+                if (searchBar.classList.contains('hidden')) {
+                    searchBar.classList.remove('hidden');
+                    document.getElementById('search-input').focus();
+                } else {
+                    // 如果搜索栏已显示，则执行搜索
+                    const keyword = document.getElementById('search-input').value.trim();
+                    if (keyword) {
+                        // 调用搜索功能
+                        searchGarbage(keyword).then(results => {
+                            renderSearchResults(results, keyword);
+                            showPage('search-result-page');
+                            document.getElementById('search-result-input').value = keyword;
+                        }).catch(error => {
+                            console.error('搜索失败:', error);
+                            alert('搜索失败，请稍后重试');
+                        });
+                    }
+                    searchBar.classList.add('hidden');
+                }
+            });
+            
+            // 搜索功能
+            document.getElementById('search-input').addEventListener('keypress', async function(e) {
+                if (e.key === 'Enter') {
+                    const keyword = this.value.trim();
+                    if (keyword) {
+                        try {
+                            // 从服务器获取搜索结果
+                            const response = await fetch(`${apiBaseUrl}/api/search?keyword=${encodeURIComponent(keyword)}`);
+                            if (!response.ok) throw new Error('搜索失败');
+                            const results = await response.json();
+                            
+                            // 保存搜索历史（无论结果是否为空）
+                            let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                            const newHistoryItem = {
+                                keyword: keyword,
+                                timestamp: new Date().getTime()
+                            };
+                            
+                            // 避免重复
+                            history = history.filter(item => item.keyword !== keyword);
+                            history.unshift(newHistoryItem);
+                            
+                            // 只保留最近10条
+                            if (history.length > 10) {
+                                history = history.slice(0, 10);
+                            }
+                            
+                            localStorage.setItem('searchHistory', JSON.stringify(history));
+                            
+                            renderSearchResults(results, keyword);
+                            showPage('search-result-page');
+                            document.getElementById('search-result-input').value = keyword;
+                        } catch (error) {
+                            console.error('搜索失败:', error);
+                            
+                            // 即使搜索失败，也保存搜索历史
+                            try {
+                                let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                                const newHistoryItem = {
+                                    keyword: keyword,
+                                    timestamp: new Date().getTime()
+                                };
+                                
+                                // 避免重复
+                                history = history.filter(item => item.keyword !== keyword);
+                                history.unshift(newHistoryItem);
+                                
+                                // 只保留最近10条
+                                if (history.length > 10) {
+                                    history = history.slice(0, 10);
+                                }
+                                
+                                localStorage.setItem('searchHistory', JSON.stringify(history));
+                            } catch (historyError) {
+                                console.error('保存搜索历史失败:', historyError);
+                            }
+                            
+                            alert('搜索失败，请稍后重试');
+                        }
+                    }
+                }
+            });
+            
+            // 搜索结果页面搜索
+            document.getElementById('search-result-input').addEventListener('keypress', async function(e) {
+                if (e.key === 'Enter') {
+                    const keyword = this.value.trim();
+                    if (keyword) {
+                        try {
+                            // 从服务器获取搜索结果
+                            const response = await fetch(`${apiBaseUrl}/api/search?keyword=${encodeURIComponent(keyword)}`);
+                            if (!response.ok) throw new Error('搜索失败');
+                            const results = await response.json();
+                            
+                            // 保存搜索历史（无论结果是否为空）
+                            let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                            const newHistoryItem = {
+                                keyword: keyword,
+                                timestamp: new Date().getTime()
+                            };
+                            
+                            // 避免重复
+                            history = history.filter(item => item.keyword !== keyword);
+                            history.unshift(newHistoryItem);
+                            
+                            // 只保留最近10条
+                            if (history.length > 10) {
+                                history = history.slice(0, 10);
+                            }
+                            
+                            localStorage.setItem('searchHistory', JSON.stringify(history));
+                            
+                            renderSearchResults(results, keyword);
+                        } catch (error) {
+                            console.error('搜索失败:', error);
+                            
+                            // 即使搜索失败，也保存搜索历史
+                            try {
+                                let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                                const newHistoryItem = {
+                                    keyword: keyword,
+                                    timestamp: new Date().getTime()
+                                };
+                                
+                                // 避免重复
+                                history = history.filter(item => item.keyword !== keyword);
+                                history.unshift(newHistoryItem);
+                                
+                                // 只保留最近10条
+                                if (history.length > 10) {
+                                    history = history.slice(0, 10);
+                                }
+                                
+                                localStorage.setItem('searchHistory', JSON.stringify(history));
+                            } catch (historyError) {
+                                console.error('保存搜索历史失败:', historyError);
+                            }
+                            
+                            alert('搜索失败，请稍后重试');
+                        }
+                    }
+                }
+            });
+            
+            // 分类卡片点击
+            document.querySelectorAll('.category-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const categoryId = this.getAttribute('data-category');
+                    renderCategoryDetail(categoryId);
+                    showPage('category-detail-page');
+                });
+            });
+            
+            // 历史记录按钮
+            document.getElementById('history-btn').addEventListener('click', function() {
+                renderHistory();
+                showPage('history-page');
+            });
+            
+            // 报告错误按钮
+            document.getElementById('report-error-btn').addEventListener('click', function() {
+                if (!userData.currentUser) {
+                    showPage('login-page');
+                    alert('请先登录');
+                    return;
+                }
+                showPage('report-error-page');
+            });
+            
+            // 添加垃圾按钮
+            document.getElementById('add-garbage-btn').addEventListener('click', function() {
+                if (!userData.currentUser) {
+                    showPage('login-page');
+                    alert('请先登录');
+                    return;
+                }
+                showPage('add-garbage-page');
+            });
+            
+            // 用户按钮
+            document.getElementById('user-btn').addEventListener('click', function() {
+                if (!userData.currentUser) {
+                    showPage('login-page');
+                    return;
+                }
+                showPage('user-page');
+            });
+            
+            // 错误报告表单提交
+            document.getElementById('report-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const garbageName = document.getElementById('error-garbage-name').value.trim();
+                const currentCategory = parseInt(document.getElementById('error-current-category').value);
+                const correctCategory = parseInt(document.getElementById('error-correct-category').value);
+                const description = document.getElementById('error-description').value.trim();
+                
+                if (currentCategory === correctCategory) {
+                    alert('当前分类和正确分类不能相同');
+                    return;
+                }
+                
+                // 检查垃圾是否已存在
+                let garbageExists = garbageData.searchData.some(item => item.name === garbageName);
+                
+                // 如果在本地搜索数据中找不到，检查已接受的新垃圾提交
+                if (!garbageExists) {
+                    try {
+                        const response = await fetch(apiBaseUrl + '/api/submissions');
+                        if (response.ok) {
+                            const submissions = await response.json();
+                            garbageExists = submissions.some(submission => 
+                                submission.garbageName === garbageName && 
+                                submission.reviewed === true && 
+                                submission.accepted === true
+                            );
+                        }
+                    } catch (error) {
+                        console.error('检查垃圾存在性失败:', error);
+                    }
+                }
+                
+                if (!garbageExists) {
+                    alert('该垃圾不存在于数据库中，请使用"添加垃圾"功能');
+                    return;
+                }
+                
+                try {
+                    // 创建错误报告
+                    const report = {
+                        garbageName: garbageName,
+                        currentCategory: currentCategory,
+                        correctCategory: correctCategory,
+                        description: description,
+                        username: userData.currentUser.username,
+                        reviewed: false
+                    };
+                    
+                    // 发送到 API
+                    const response = await fetch(apiBaseUrl + '/api/error-reports', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(report)
+                    });
+                    
+                    if (!response.ok) throw new Error('Failed to submit error report');
+                    
+                    // 重置表单
+                    this.reset();
+                    
+                    showPage('home-page');
+                    showToast('错误报告已提交，感谢您的反馈');
+                    
+                    // 如果是管理员，更新计数
+                    if (userData.currentUser && userData.currentUser.isAdmin) {
+                        updateAdminCounts();
+                    }
+                } catch (error) {
+                    console.error('提交错误报告失败:', error);
+                    alert('提交错误报告失败，请稍后重试');
+                }
+            });
+            
+            // 图片上传按钮
+            document.getElementById('upload-image-btn').addEventListener('click', function() {
+                document.getElementById('garbage-image').click();
+            });
+            
+            // 拍照上传按钮
+            document.getElementById('take-photo-btn').addEventListener('click', function() {
+                document.getElementById('garbage-camera').click();
+            });
+            
+            // 图片选择
+            document.getElementById('garbage-image').addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    // 模拟图片上传，实际应用中应该上传到服务器
+                    showToast('图片已选择（模拟上传）');
+                }
+            });
+            
+            // 相机拍照
+            document.getElementById('garbage-camera').addEventListener('change', function(e) {
+                if (e.target.files.length > 0) {
+                    // 模拟图片上传，实际应用中应该上传到服务器
+                    showToast('照片已拍摄（模拟上传）');
+                }
+            });
+            
+            // 添加垃圾表单提交
+            document.getElementById('add-garbage-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const garbageName = document.getElementById('new-garbage-name').value.trim();
+                const category = parseInt(document.getElementById('new-garbage-category').value);
+                const tips = document.getElementById('new-garbage-tips').value.trim();
+                
+                // 检查垃圾是否已存在
+                // 1. 检查服务器端是否已存在该垃圾（无论状态如何）
+                try {
+                    const response = await fetch(`${apiBaseUrl}/api/check-garbage?name=${encodeURIComponent(garbageName)}`);
+                    if (response.ok) {
+                        const result = await response.json();
+                        if (result.exists) {
+                            alert('该垃圾已存在于数据库中');
+                            return;
+                        }
+                    }
+                } catch (error) {
+                    console.error('检查垃圾是否存在失败:', error);
+                    // 检查失败时继续提交，避免因网络问题阻止用户操作
+                }
+                
+                // 2. 检查本地垃圾数据
+                const existingLocalGarbage = garbageData.searchData.find(item => item.name === garbageName);
+                if (existingLocalGarbage) {
+                    // 如果本地存在但服务器不存在，可能是因为服务器上的记录已被删除
+                    // 从本地移除该记录
+                    garbageData.searchData = garbageData.searchData.filter(item => item.name !== garbageName);
+                    // 更新本地存储
+                    localStorage.setItem('garbageData', JSON.stringify({
+                        categories: garbageData.categories || [],
+                        searchData: garbageData.searchData || []
+                    }));
+                }
+                
+                try {
+                    // 获取图片文件
+                    let imageUrl = '';
+                    const imageFile = document.getElementById('garbage-image').files[0];
+                    const cameraFile = document.getElementById('garbage-camera').files[0];
+                    
+                    // 检查是否有选择图片
+                    if (imageFile || cameraFile) {
+                        // 模拟图片上传，实际应用中应该上传到服务器
+                        // 这里使用Data URL模拟图片存储
+                        const file = imageFile || cameraFile;
+                        const reader = new FileReader();
+                        reader.onload = async function(e) {
+                            imageUrl = e.target.result;
+                            
+                            try {
+                                // 创建新垃圾提交
+                                const submission = {
+                                    garbageName: garbageName,
+                                    category: category,
+                                    tips: tips,
+                                    imageUrl: imageUrl,
+                                    username: userData.currentUser.username,
+                                    reviewed: false
+                                };
+                                
+                                // 发送到 API
+                                const response = await fetch(apiBaseUrl + '/api/submissions', {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify(submission)
+                                });
+                                
+                                if (!response.ok) throw new Error('Failed to submit garbage');
+                                
+                                // 重置表单
+                                document.getElementById('add-garbage-form').reset();
+                                document.getElementById('garbage-image').value = '';
+                                document.getElementById('garbage-camera').value = '';
+                                
+                                showPage('home-page');
+                                showToast('新垃圾信息已提交，等待审核');
+                                
+                                // 如果是管理员，更新计数
+                                if (userData.currentUser && userData.currentUser.isAdmin) {
+                                    updateAdminCounts();
+                                }
+                            } catch (error) {
+                                console.error('提交新垃圾失败:', error);
+                                alert('提交新垃圾失败，请稍后重试');
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                    } else {
+                        // 没有图片，直接提交
+                        const submission = {
+                            garbageName: garbageName,
+                            category: category,
+                            tips: tips,
+                            imageUrl: '',
+                            username: userData.currentUser.username,
+                            reviewed: false
+                        };
+                        
+                        // 发送到 API
+                        const response = await fetch(apiBaseUrl + '/api/submissions', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(submission)
+                        });
+                        
+                        if (!response.ok) throw new Error('Failed to submit garbage');
+                        
+                        // 重置表单
+                        this.reset();
+                        
+                        showPage('home-page');
+                        showToast('新垃圾信息已提交，等待审核');
+                        
+                        // 如果是管理员，更新计数
+                        if (userData.currentUser && userData.currentUser.isAdmin) {
+                            updateAdminCounts();
+                        }
+                    }
+                } catch (error) {
+                    console.error('提交新垃圾失败:', error);
+                    alert('提交新垃圾失败，请稍后重试');
+                }
+            });
+            
+            // 退出登录
+            document.getElementById('logout-btn').addEventListener('click', function() {
+                userData.currentUser = null;
+                showPage('login-page');
+                showToast('已退出登录');
+            });
+            
+            // 管理员面板按钮
+            const adminPanelBtn = document.getElementById('admin-panel-btn');
+            console.log('管理员面板按钮元素:', adminPanelBtn);
+            if (adminPanelBtn) {
+                console.log('管理员面板按钮事件监听器绑定成功');
+                adminPanelBtn.addEventListener('click', async function() {
+                    console.log('点击管理员面板按钮');
+                    await updateAdminCounts();
+                    showPage('admin-page');
+                });
+            } else {
+                console.error('管理员面板按钮未找到');
+            }
+            
+            // 审核错误报告按钮
+            document.getElementById('review-reports-btn').addEventListener('click', async function() {
+                await renderReportsList();
+                showPage('review-reports-page');
+            });
+            
+            // 审核新垃圾提交按钮
+            document.getElementById('review-submissions-btn').addEventListener('click', async function() {
+                await renderSubmissionsList();
+                showPage('review-submissions-page');
+            });
+            
+            // 返回按钮
+            document.getElementById('back-from-category').addEventListener('click', function() {
+                showPage('home-page');
+            });
+            
+            document.getElementById('back-from-search').addEventListener('click', function() {
+                showPage('home-page');
+            });
+            
+            document.getElementById('back-from-report').addEventListener('click', function() {
+                showPage('home-page');
+            });
+            
+            document.getElementById('back-from-add').addEventListener('click', function() {
+                showPage('home-page');
+            });
+            
+            document.getElementById('back-from-user').addEventListener('click', function() {
+                showPage('home-page');
+            });
+            
+            document.getElementById('back-from-admin').addEventListener('click', function() {
+                showPage('user-page');
+            });
+            
+            document.getElementById('back-from-review-reports').addEventListener('click', function() {
+                showPage('admin-page');
+            });
+            
+            document.getElementById('back-from-review-submissions').addEventListener('click', function() {
+                showPage('admin-page');
+            });
+            
+            // 个人中心功能按钮事件监听器
+            console.log('绑定个人中心功能按钮事件监听器');
+            
+            // 渲染历史记录
+            function renderHistory() {
+                const historyList = document.getElementById('history-list');
+                const history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                
+                if (history.length === 0) {
+                    historyList.innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fa fa-history text-gray-400 text-4xl mb-3"></i>
+                            <p class="text-gray-600">暂无搜索历史</p>
+                            <p class="text-sm text-gray-500 mt-2">使用搜索功能后，历史记录将显示在这里</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                historyList.innerHTML = '';
+                
+                history.forEach(item => {
+                    const historyItem = document.createElement('div');
+                    historyItem.className = 'bg-white p-4 rounded-xl card-shadow';
+                    historyItem.innerHTML = `
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="font-bold text-gray-800">${item.keyword}</h3>
+                                <p class="text-sm text-gray-500">${new Date(item.timestamp).toLocaleString()}</p>
+                            </div>
+                            <button class="delete-history-btn text-gray-400 hover:text-red-500" data-timestamp="${item.timestamp}">
+                                <i class="fa fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                    historyList.appendChild(historyItem);
+                });
+                
+                // 添加删除历史记录按钮事件监听器
+                document.querySelectorAll('.delete-history-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const timestamp = parseInt(this.getAttribute('data-timestamp'));
+                        deleteHistoryItem(timestamp);
+                    });
+                });
+            }
+            
+            // 删除历史记录项
+            function deleteHistoryItem(timestamp) {
+                let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                history = history.filter(item => item.timestamp !== timestamp);
+                localStorage.setItem('searchHistory', JSON.stringify(history));
+                renderHistory();
+                showToast('历史记录已删除');
+            }
+            
+            // 历史记录按钮
+            const historyBtn = document.getElementById('user-history-btn');
+            if (historyBtn) {
+                historyBtn.addEventListener('click', function() {
+                    console.log('点击历史记录按钮');
+                    renderHistory();
+                    showPage('history-page');
+                });
+            }
+            
+            // 返回从历史记录页面
+            const backFromHistoryBtn = document.getElementById('back-from-history');
+            if (backFromHistoryBtn) {
+                backFromHistoryBtn.addEventListener('click', function() {
+                    showPage('user-page');
+                });
+            }
+            
+            // 我的报告按钮
+            const reportsBtn = document.getElementById('user-reports-btn');
+            if (reportsBtn) {
+                reportsBtn.addEventListener('click', function() {
+                    console.log('点击我的报告按钮');
+                    renderMyReports();
+                    showPage('reports-page');
+                });
+            }
+            
+            // 返回从我的报告页面
+            const backFromReportsBtn = document.getElementById('back-from-reports');
+            if (backFromReportsBtn) {
+                backFromReportsBtn.addEventListener('click', function() {
+                    showPage('user-page');
+                });
+            }
+            
+            // 我的提交按钮
+            const submissionsBtn = document.getElementById('user-submissions-btn');
+            if (submissionsBtn) {
+                submissionsBtn.addEventListener('click', function() {
+                    console.log('点击我的提交按钮');
+                    renderMySubmissions();
+                    showPage('submissions-page');
+                });
+            }
+            
+            // 返回从我的提交页面
+            const backFromSubmissionsBtn = document.getElementById('back-from-submissions');
+            if (backFromSubmissionsBtn) {
+                backFromSubmissionsBtn.addEventListener('click', function() {
+                    showPage('user-page');
+                });
+            }
+            
+            // 渲染设置页面
+            function renderSettings() {
+                // 填充用户信息
+                if (userData.currentUser) {
+                    document.getElementById('settings-username').value = userData.currentUser.username;
+                    document.getElementById('settings-email').value = userData.currentUser.email;
+                }
+            }
+            
+            // 保存设置
+            function saveSettings() {
+                const username = document.getElementById('settings-username').value.trim();
+                const email = document.getElementById('settings-email').value.trim();
+                const password = document.getElementById('settings-password').value.trim();
+                
+                if (!username) {
+                    alert('用户名不能为空');
+                    return;
+                }
+                
+                if (!email) {
+                    alert('邮箱不能为空');
+                    return;
+                }
+                
+                // 更新用户信息
+                const userIndex = userData.users.findIndex(u => u.id === userData.currentUser.id);
+                if (userIndex !== -1) {
+                    userData.users[userIndex].username = username;
+                    userData.users[userIndex].email = email;
+                    if (password) {
+                        userData.users[userIndex].password = password;
+                    }
+                    
+                    // 更新当前用户信息
+                    userData.currentUser = userData.users[userIndex];
+                    
+                    // 保存到本地存储
+                    saveToLocalStorage();
+                    
+                    // 更新用户信息显示
+                    updateUserInfo();
+                    
+                    showToast('设置已保存');
+                }
+            }
+            
+            // 清除搜索历史
+            function clearHistory() {
+                if (confirm('确定要清除所有搜索历史吗？')) {
+                    localStorage.setItem('searchHistory', JSON.stringify([]));
+                    showToast('搜索历史已清除');
+                }
+            }
+            
+            // 导出数据
+            function exportData() {
+                const data = {
+                    garbageData: {
+                        categories: garbageData.categories,
+                        searchData: garbageData.searchData
+                    },
+                    errorReports: garbageData.errorReports,
+                    newGarbageSubmissions: garbageData.newGarbageSubmissions,
+                    userData: userData.users,
+                    searchHistory: JSON.parse(localStorage.getItem('searchHistory') || '[]')
+                };
+                
+                const dataStr = JSON.stringify(data, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `garbage-data-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                URL.revokeObjectURL(url);
+                
+                showToast('数据已导出');
+            }
+            
+            // 导入数据
+            function importData() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.onchange = function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            try {
+                                const data = JSON.parse(e.target.result);
+                                
+                                // 更新数据
+                                if (data.garbageData) {
+                                    garbageData.categories = data.garbageData.categories;
+                                    garbageData.searchData = data.garbageData.searchData;
+                                }
+                                
+                                if (data.errorReports) {
+                                    garbageData.errorReports = data.errorReports;
+                                }
+                                
+                                if (data.newGarbageSubmissions) {
+                                    garbageData.newGarbageSubmissions = data.newGarbageSubmissions;
+                                }
+                                
+                                if (data.userData) {
+                                    userData.users = data.userData;
+                                }
+                                
+                                if (data.searchHistory) {
+                                    localStorage.setItem('searchHistory', JSON.stringify(data.searchHistory));
+                                }
+                                
+                                // 保存到本地存储
+                                saveToLocalStorage();
+                                
+                                showToast('数据已导入');
+                            } catch (error) {
+                                alert('导入数据失败，请确保文件格式正确');
+                                console.error('导入数据失败:', error);
+                            }
+                        };
+                        reader.readAsText(file);
+                    }
+                };
+                input.click();
+            }
+            
+            // 设置按钮
+            const settingsBtn = document.getElementById('settings-btn');
+            if (settingsBtn) {
+                settingsBtn.addEventListener('click', function() {
+                    console.log('点击设置按钮');
+                    renderSettings();
+                    showPage('settings-page');
+                });
+            }
+            
+            // 返回从设置页面
+            const backFromSettingsBtn = document.getElementById('back-from-settings');
+            if (backFromSettingsBtn) {
+                backFromSettingsBtn.addEventListener('click', function() {
+                    showPage('user-page');
+                });
+            }
+            
+            // 保存设置按钮
+            const saveSettingsBtn = document.getElementById('save-settings-btn');
+            if (saveSettingsBtn) {
+                saveSettingsBtn.addEventListener('click', saveSettings);
+            }
+            
+            // 清除搜索历史按钮
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+            if (clearHistoryBtn) {
+                clearHistoryBtn.addEventListener('click', clearHistory);
+            }
+            
+            // 导出数据按钮
+            const exportDataBtn = document.getElementById('export-data-btn');
+            if (exportDataBtn) {
+                exportDataBtn.addEventListener('click', exportData);
+            }
+            
+            // 导入数据按钮
+            const importDataBtn = document.getElementById('import-data-btn');
+            if (importDataBtn) {
+                importDataBtn.addEventListener('click', importData);
+            }
+            
+            /**
+             * 渲染用户列表
+             * 显示所有用户的信息和编辑表单，处理保存修改和删除用户的事件
+             */
+            async function renderUsers() {
+                console.log('=== 开始渲染用户列表 ===');
+                const usersList = document.getElementById('users-list');
+                console.log('usersList元素:', usersList);
+                
+                if (!usersList) {
+                    console.error('usersList元素未找到');
+                    return;
+                }
+                
+                try {
+                    // 从 API 获取用户数据
+                    const response = await fetch(apiBaseUrl + '/api/users');
+                    if (!response.ok) throw new Error('Failed to fetch users');
+                    const users = await response.json();
+                    
+                    console.log('用户数据:', users);
+                    console.log('用户数量:', users.length);
+                    
+                    // 更新全局用户数据
+                    userData.users = users;
+                    
+                    if (!users || users.length === 0) {
+                        usersList.innerHTML = `
+                            <div class="text-center py-8">
+                                <i class="fa fa-users text-gray-400 text-4xl mb-3"></i>
+                                <p class="text-gray-600">暂无用户</p>
+                                <p class="text-sm text-gray-500 mt-2">使用下方表单添加新用户</p>
+                            </div>
+                        `;
+                        console.log('用户列表为空，显示暂无用户');
+                        return;
+                    }
+                    
+                    usersList.innerHTML = '';
+                    console.log('清空用户列表');
+                    
+                    users.forEach(user => {
+                        console.log('渲染用户:', user);
+                        const userItem = document.createElement('div');
+                        userItem.className = 'bg-white p-4 rounded-xl card-shadow border-l-4 ' + (user.isAdmin ? 'border-blue-500' : 'border-gray-300') + ' mb-4';
+                        userItem.innerHTML = `
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="font-bold text-gray-800">${user.username}</h3>
+                                    <p class="text-sm text-gray-600">${user.email}</p>
+                                    <p class="text-sm ${user.isAdmin ? 'text-blue-500' : 'text-gray-500'}">${user.isAdmin ? '管理员' : '普通用户'}</p>
+                                </div>
+                                <div class="space-y-2">
+                                    <button id="delete-user-${user._id || user.id}" class="delete-user-btn text-red-500 hover:text-red-700 p-2" data-user-id="${user._id || user.id}">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- 编辑用户表单 -->
+                            <div class="edit-user-form">
+                                <h4 class="font-medium text-gray-700 mb-3">编辑用户信息</h4>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-600 mb-1">用户名</label>
+                                        <input type="text" class="edit-username w-full px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="${user.username}" data-user-id="${user._id || user.id}">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-600 mb-1">邮箱</label>
+                                        <input type="email" class="edit-email w-full px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" value="${user.email}" data-user-id="${user._id || user.id}">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-600 mb-1">密码</label>
+                                        <input type="password" class="edit-password w-full px-3 py-2 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="留空则保持不变" data-user-id="${user._id || user.id}">
+                                    </div>
+                                    <div>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" class="edit-is-admin form-checkbox h-4 w-4 text-primary" ${user.isAdmin ? 'checked' : ''} data-user-id="${user._id || user.id}">
+                                            <span class="ml-2 text-sm text-gray-700">管理员权限</span>
+                                        </label>
+                                    </div>
+                                    <button class="save-user-btn w-full bg-primary text-white py-2 rounded-lg font-medium hover:bg-blue-600 transition-colors btn-touch touch-target" data-user-id="${user._id || user.id}">
+                                        保存修改
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        usersList.appendChild(userItem);
+                        console.log('添加用户元素:', user.username);
+                    });
+                    
+                    // 使用事件委托来处理保存修改和删除按钮点击
+                    usersList.addEventListener('click', async function(e) {
+                        // 处理保存修改按钮点击
+                        if (e.target.closest('.save-user-btn')) {
+                            const btn = e.target.closest('.save-user-btn');
+                            const userId = btn.getAttribute('data-user-id');
+                            console.log('通过事件委托点击保存修改按钮，用户ID:', userId);
+                            
+                            // 获取用户输入的信息
+                            const username = btn.closest('.edit-user-form').querySelector('.edit-username').value.trim();
+                            const email = btn.closest('.edit-user-form').querySelector('.edit-email').value.trim();
+                            const password = btn.closest('.edit-user-form').querySelector('.edit-password').value.trim();
+                            const isAdmin = btn.closest('.edit-user-form').querySelector('.edit-is-admin').checked;
+                            
+                            console.log('用户输入:', username, email, password, isAdmin);
+                            
+                            if (username && email) {
+                                try {
+                                    // 准备更新数据
+                                    const updateData = {
+                                        username: username,
+                                        email: email,
+                                        isAdmin: isAdmin
+                                    };
+                                    
+                                    if (password) {
+                                        updateData.password = password;
+                                    }
+                                    
+                                    // 发送更新请求
+                                    const response = await fetch(`${apiBaseUrl}/api/users/${userId}`, {
+                                        method: 'PUT',
+                                        headers: {
+                                            'Content-Type': 'application/json'
+                                        },
+                                        body: JSON.stringify(updateData)
+                                    });
+                                    
+                                    if (!response.ok) throw new Error('Failed to update user');
+                                    
+                                    // 重新渲染用户列表
+                                    await renderUsers();
+                                    
+                                    showToast('用户信息已更新');
+                                } catch (error) {
+                                    console.error('更新用户失败:', error);
+                                    alert('更新用户失败，请稍后重试');
+                                }
+                            } else {
+                                alert('用户名和邮箱不能为空');
+                            }
+                        }
+                        // 处理删除按钮点击
+                        else if (e.target.closest('.delete-user-btn')) {
+                            const btn = e.target.closest('.delete-user-btn');
+                            const userId = btn.getAttribute('data-user-id');
+                            console.log('通过事件委托点击删除按钮，用户ID:', userId);
+                            await deleteUser(userId);
+                        }
+                    });
+                    
+                    console.log('用户列表渲染完成');
+                    console.log('用户数量:', users.length);
+                    console.log('=== 渲染用户列表结束 ===');
+                } catch (error) {
+                    console.error('渲染用户列表失败:', error);
+                    usersList.innerHTML = `
+                        <div class="text-center py-8">
+                            <i class="fa fa-exclamation-circle text-gray-400 text-4xl mb-3"></i>
+                            <p class="text-gray-600">加载用户失败</p>
+                            <p class="text-sm text-gray-500 mt-2">请稍后重试</p>
+                        </div>
+                    `;
+                }
+            }
+            
+            // 编辑用户
+            function editUser(userId) {
+                console.log('编辑用户:', userId);
+                const user = userData.users.find(u => u.id === userId);
+                if (!user) return;
+                
+                console.log('找到用户:', user);
+                const username = prompt('请输入新的用户名:', user.username);
+                const email = prompt('请输入新的邮箱:', user.email);
+                const password = prompt('请输入新的密码（留空则保持不变）:');
+                const isAdmin = confirm('是否授予管理员权限？');
+                console.log('用户输入:', username, email, password, isAdmin);
+                
+                if (username && email) {
+                    const userIndex = userData.users.findIndex(u => u.id === userId);
+                    if (userIndex !== -1) {
+                        userData.users[userIndex].username = username;
+                        userData.users[userIndex].email = email;
+                        if (password) {
+                            userData.users[userIndex].password = password;
+                        }
+                        userData.users[userIndex].isAdmin = isAdmin;
+                        
+                        // 保存到本地存储
+                        saveToLocalStorage();
+                        
+                        // 重新渲染用户列表
+                        renderUsers();
+                        
+                        showToast('用户信息已更新');
+                    }
+                }
+            }
+            
+            /**
+             * 删除用户
+             * 处理用户删除逻辑，包括确认对话框、删除操作、API调用和列表重新渲染
+             * @param {string} userId - 要删除的用户ID
+             */
+            async function deleteUser(userId) {
+                console.log('=== 开始删除用户流程 ===');
+                console.log('删除用户ID:', userId);
+                
+                // 检查是否为当前登录用户
+                if (userId === (userData.currentUser._id || userData.currentUser.id)) {
+                    alert('不能删除当前登录的用户');
+                    console.log('不能删除当前登录的用户');
+                    return;
+                }
+                
+                // 显示确认对话框
+                console.log('显示确认对话框');
+                const confirmed = confirm('确定要删除这个用户吗？');
+                console.log('用户确认结果:', confirmed);
+                
+                if (confirmed) {
+                    console.log('用户确认删除，执行删除操作');
+                    
+                    try {
+                        // 发送删除请求
+                        const response = await fetch(`${apiBaseUrl}/api/users/${userId}`, {
+                            method: 'DELETE'
+                        });
+                        
+                        if (!response.ok) throw new Error('Failed to delete user');
+                        
+                        // 重新渲染用户列表
+                        await renderUsers();
+                        console.log('重新渲染用户列表');
+                        
+                        showToast('用户已删除');
+                        console.log('用户删除成功');
+                    } catch (error) {
+                        console.error('删除用户失败:', error);
+                        alert('删除用户失败，请稍后重试');
+                    }
+                } else {
+                    console.log('用户取消删除，不执行删除操作');
+                }
+                console.log('=== 删除用户流程结束 ===');
+            }
+            
+            /**
+             * 添加用户
+             * 处理用户添加逻辑，包括表单验证、用户名检查、用户创建、API调用和列表重新渲染
+             * @param {Event} e - 表单提交事件
+             */
+            async function addUser(e) {
+                e.preventDefault();
+                
+                const username = document.getElementById('add-username').value.trim();
+                const email = document.getElementById('add-email').value.trim();
+                const password = document.getElementById('add-password').value.trim();
+                const isAdmin = document.getElementById('add-is-admin').checked;
+                
+                if (!username || !email || !password) {
+                    alert('请填写所有必填字段');
+                    return;
+                }
+                
+                try {
+                    // 检查用户名是否已存在
+                    const usersResponse = await fetch(apiBaseUrl + '/api/users');
+                    if (!usersResponse.ok) throw new Error('Failed to fetch users');
+                    const existingUsers = await usersResponse.json();
+                    
+                    if (existingUsers.some(u => u.username === username)) {
+                        alert('用户名已存在');
+                        return;
+                    }
+                    
+                    // 创建新用户
+                    const newUser = {
+                        username: username,
+                        email: email,
+                        password: password,
+                        isAdmin: isAdmin
+                    };
+                    
+                    // 发送到 API
+                    const response = await fetch(apiBaseUrl + '/api/users', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(newUser)
+                    });
+                    
+                    if (!response.ok) throw new Error('Failed to create user');
+                    
+                    // 重新渲染用户列表
+                    await renderUsers();
+                    
+                    // 重置表单
+                    document.getElementById('add-user-form').reset();
+                    
+                    showToast('用户已添加');
+                } catch (error) {
+                    console.error('添加用户失败:', error);
+                    alert('添加用户失败，请稍后重试');
+                }
+            }
+            
+            // 管理用户按钮
+            const manageUsersBtn = document.getElementById('manage-users-btn');
+            console.log('管理用户按钮元素:', manageUsersBtn);
+            if (manageUsersBtn) {
+                console.log('管理用户按钮事件监听器绑定成功');
+                manageUsersBtn.addEventListener('click', function() {
+                    console.log('点击管理用户按钮');
+                    showPage('manage-users-page');
+                    // 延迟渲染用户列表，确保页面已经显示
+                    setTimeout(function() {
+                        console.log('渲染用户列表');
+                        renderUsers();
+                    }, 100);
+                });
+            } else {
+                console.error('管理用户按钮未找到');
+            }
+            
+            // 返回从管理用户页面
+            const backFromManageUsersBtn = document.getElementById('back-from-manage-users');
+            if (backFromManageUsersBtn) {
+                backFromManageUsersBtn.addEventListener('click', function() {
+                    showPage('admin-page');
+                });
+            }
+            
+            // 添加用户表单提交
+            const addUserForm = document.getElementById('add-user-form');
+            if (addUserForm) {
+                addUserForm.addEventListener('submit', addUser);
+            }
+            
+            // 监听网络状态变化
+            window.addEventListener('online', function() {
+                checkNetworkStatus();
+                syncFromCloud();
+            });
+            
+            window.addEventListener('offline', function() {
+                checkNetworkStatus();
+            });
+            
+            // 初始化
+            initLocalStorage();
+            showPage('login-page');
+        });
+    </script>
+</body>
+</html>

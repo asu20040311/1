@@ -1,0 +1,9 @@
+{
+	"appId": "com.garbageclassification.app",
+	"appName": "垃圾分类助手",
+	"webDir": "public",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {}
+}

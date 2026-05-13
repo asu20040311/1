@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录测试</title>
+</head>
+<body>
+    <h1>登录测试</h1>
+    <form id="login-form">
+        <div>
+            <label for="username">用户名:</label>
+            <input type="text" id="username" value="2">
+        </div>
+        <div>
+            <label for="password">密码:</label>
+            <input type="password" id="password" value="2">
+        </div>
+        <button type="submit">登录</button>
+    </form>
+    <div id="result"></div>
+
+    <script>
+        const apiBaseUrl = 'http://139.196.52.89:3000';
+
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '登录中...';
+            
+            try {
+                const response = await fetch(apiBaseUrl + '/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+                
+                const result = await response.json();
+                resultDiv.innerHTML = JSON.stringify(result, null, 2);
+            } catch (error) {
+                resultDiv.innerHTML = '错误: ' + error.message;
+            }
+        });
+    </script>
+</body>
+</html>
